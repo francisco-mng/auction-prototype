@@ -182,26 +182,10 @@ export default function Home() {
                             e.preventDefault();
                             toggleWatchlist(lot.id);
                           }}
-                          style={{
-                            position: 'absolute',
-                            top: '12px',
-                            right: '12px',
-                            background: 'rgba(9, 9, 11, 0.75)',
-                            border: '1px solid var(--border-color)',
-                            borderRadius: '50%',
-                            width: '40px',
-                            height: '40px',
-                            cursor: 'pointer',
-                            fontSize: '1.2rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            zIndex: 3,
-                            transition: 'all var(--transition-fast)'
-                          }}
+                          className={`watchlist-btn ${isWatched ? 'active' : ''}`}
                           title={isWatched ? 'Remove from watchlist' : 'Add to watchlist'}
                         >
-                          {isWatched ? '⭐' : '☆'}
+                          {isWatched ? '★' : '☆'}
                         </button>
                       )}
 

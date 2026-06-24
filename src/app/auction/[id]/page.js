@@ -184,10 +184,10 @@ export default function AuctionDetail({ params }) {
                 {currentUser && currentUser.role === 'buyer' && (
                   <button 
                     onClick={() => toggleWatchlist(lot.id)}
-                    className="btn btn-secondary"
+                    className={`btn btn-secondary ${isWatched ? 'btn-active-watched' : ''}`}
                     style={{ padding: '0.5rem 1rem' }}
                   >
-                    {isWatched ? '⭐ Watching' : '☆ Watch Lot'}
+                    {isWatched ? '★ Watching' : '☆ Watch Lot'}
                   </button>
                 )}
               </div>

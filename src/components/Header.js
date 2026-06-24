@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuctions } from '@/context/AuctionContext';
+import ThemeToggle from './ThemeToggle';
 
 export default function Header() {
   const pathname = usePathname();
@@ -42,6 +43,9 @@ export default function Header() {
         </nav>
 
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          {/* Theme Toggle Button */}
+          <ThemeToggle />
+
           {/* Watchlist Counter */}
           {currentUser && currentUser.role === 'buyer' && (
             <Link href="/dashboard?tab=buyer" className="badge badge-active" style={{ textTransform: 'none', display: 'flex', gap: '4px' }}>

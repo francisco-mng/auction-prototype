@@ -244,6 +244,23 @@
       "sellerId": "seller_1",
       "status": "closed",
       "autoBids": []
+    },
+    {
+      "id": "lot-107",
+      "title": "Test Luxury Watch",
+      "description": "Beautiful bouncy micro-animated luxury watch.",
+      "category": "Gadgets & Electronics",
+      "image": "generic-item.jpg",
+      "reservePrice": 1500,
+      "startingBid": 500,
+      "currentBid": 0,
+      "highBidder": null,
+      "bids": [],
+      "startTime": "2026-06-24T02:48:41.235Z",
+      "endTime": "2026-06-24T03:48:41.235Z",
+      "sellerId": "seller_1",
+      "status": "closed",
+      "autoBids": []
     }
   ],
   "invoices": [
@@ -321,11 +338,12 @@
   "watchlists": {
     "buyer_1": [
       "lot-101",
-      "lot-103"
+      "lot-103",
+      "lot-107"
     ],
     "buyer_2": [
       "lot-101"
     ]
   },
-  "currentUser": "buyer_1"
+  "currentUser": "admin"
 }
