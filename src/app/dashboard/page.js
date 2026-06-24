@@ -1,0 +1,599 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useAuctions } from '@/context/AuctionContext';
+
+export default function Dashboard() {
+  const { 
+    listings, 
+    currentUser, 
+    watchlist, 
+    invoices, 
+    payInvoice, 
+    toggleWatchlist, 
+    allUsers, 
+    switchUser,
+    refreshData 
+  } = useAuctions();
+
+  // Determine starting tab based on user role
+  const [activeTab, setActiveTab] = useState('buyer');
+
+  useEffect(() => {
+    if (currentUser) {
+      if (currentUser.role === 'admin') setActiveTab('admin');
+      else if (currentUser.role === 'seller') setActiveTab('seller');
+      else setActiveTab('buyer');
+    }
+  }, [currentUser]);
+
+  // Seller Listing Form state
+  const [newTitle, setNewTitle] = useState('');
+  const [newCategory, setNewCategory] = useState('Tools & Machinery');
+  const [newDescription, setNewDescription] = useState('');
+  const [newStartingBid, setNewStartingBid] = useState('');
+  const [newReservePrice, setNewReservePrice] = useState('');
+  const [newDuration, setNewDuration] = useState('10'); // Default 10 minutes
+  const [formMsg, setFormMsg] = useState(null);
+  const [formMsgType, setFormMsgType] = useState('info');
+
+  const handleCreateListing = async (e) => {
+    e.preventDefault();
+    setFormMsg(null);
+    try {
+      const res = await fetch('/api/auctions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: newTitle,
+          category: newCategory,
+          description: newDescription,
+          startingBid: parseFloat(newStartingBid),
+          reservePrice: parseFloat(newReservePrice),
+          durationMinutes: parseFloat(newDuration),
+        })
+      });
+      const data = await res.json();
+      
+      if (!res.ok || data.error) {
+        throw new Error(data.error || 'Failed to create listing');
+      }
+
+      setFormMsgType('success');
+      setFormMsg(`Lot listed successfully! LOT ID: #${data.listing.id.replace('lot-', '')}. Live countdown has started.`);
+      
+      // Clear form
+      setNewTitle('');
+      setNewDescription('');
+      setNewStartingBid('');
+      setNewReservePrice('');
+      setNewDuration('10');
+
+      // Refresh listings
+      await refreshData();
+    } catch (err) {
+      setFormMsgType('error');
+      setFormMsg(err.message);
+    }
+  };
+
+  const handleInvoicePayment = async (invId) => {
+    try {
+      await payInvoice(invId);
+      alert('💸 Payment Successful! Invoice has been marked as settled.');
+    } catch (err) {
+      alert(`Payment Failed: ${err.message}`);
+    }
+  };
+
+  // Filter listings bidded on by current buyer
+  const buyerBids = listings.filter(lot => 
+    lot.bids.some(b => b.userId === currentUser?.id)
+  );
+
+  // Filter listings watched by current buyer
+  const buyerWatched = listings.filter(lot => 
+    watchlist.includes(lot.id)
+  );
+
+  // Seller listings
+  const sellerListings = listings.filter(lot => lot.sellerId === currentUser?.id);
+
+  // Admin calculations
+  const totalListings = listings.length;
+  const activeListings = listings.filter(l => l.status === 'active').length;
+  const closedListings = listings.filter(l => l.status === 'closed').length;
+  const totalRevenue = invoices.reduce((sum, inv) => inv.status === 'paid' ? sum + inv.commission : sum, 0);
+  const outstandingCommission = invoices.reduce((sum, inv) => inv.status === 'unpaid' ? sum + inv.commission : sum, 0);
+
+  return (
+    <div className="container">
+      <div className="flex-row-center" style={{ marginBottom: '2rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
+        <div>
+          <h1 style={{ fontSize: '2rem' }}>Control Dashboard</h1>
+          <p style={{ color: 'var(--text-secondary)' }}>
+            Logged in as: <strong>{currentUser?.name || 'Guest'}</strong> (Role: {currentUser?.role?.toUpperCase()})
+          </p>
+        </div>
+      </div>
+
+      {/* Tabs Selector */}
+      <div className="tabs-header">
+        <button 
+          onClick={() => setActiveTab('buyer')} 
+          className={`tab-btn ${activeTab === 'buyer' ? 'active' : ''}`}
+        >
+          🛒 Buyer Console
+        </button>
+        <button 
+          onClick={() => setActiveTab('seller')} 
+          className={`tab-btn ${activeTab === 'seller' ? 'active' : ''}`}
+        >
+          💼 Seller Desk
+        </button>
+        <button 
+          onClick={() => setActiveTab('admin')} 
+          className={`tab-btn ${activeTab === 'admin' ? 'active' : ''}`}
+        >
+          🛡️ Admin Settings
+        </button>
+      </div>
+
+      {/* Tab Panels */}
+      <div>
+        {/* BUYER TAB */}
+        {activeTab === 'buyer' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
+            {/* Watchlist */}
+            <div className="glass-panel" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                👁️ Your Watch List
+              </h2>
+              {buyerWatched.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)' }}>You are not watching any lots. Click the star on the lot cards to watch them.</p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="custom-table">
+                    <thead>
+                      <tr>
+                        <th>Lot</th>
+                        <th>Category</th>
+                        <th>Current Bid</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {buyerWatched.map((lot) => (
+                        <tr key={lot.id}>
+                          <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
+                          <td><span className="badge badge-active" style={{ fontSize: '0.7rem' }}>{lot.category}</span></td>
+                          <td style={{ fontWeight: '700' }}>R {(lot.currentBid || lot.startingBid).toLocaleString()}</td>
+                          <td>
+                            <span className={lot.status === 'active' ? 'badge badge-live' : 'badge badge-closed'} style={{ fontSize: '0.7rem' }}>
+                              {lot.status}
+                            </span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              <Link href={`/auction/${lot.id}`} className="btn btn-secondary btn-sm">View Details</Link>
+                              <button onClick={() => toggleWatchlist(lot.id)} className="btn btn-danger btn-sm" style={{ padding: '0.25rem 0.5rem' }}>Remove</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Active Bids */}
+            <div className="glass-panel" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                💸 Active Bids & Bidding History
+              </h2>
+              {buyerBids.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)' }}>You have not placed any bids yet.</p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="custom-table">
+                    <thead>
+                      <tr>
+                        <th>Lot</th>
+                        <th>Your Highest Bid</th>
+                        <th>Current Price</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {buyerBids.map((lot) => {
+                        const myMaxBid = Math.max(...lot.bids.filter(b => b.userId === currentUser?.id).map(b => b.amount));
+                        const isHigh = lot.highBidder === currentUser?.id;
+
+                        return (
+                          <tr key={lot.id}>
+                            <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
+                            <td style={{ color: 'var(--text-primary)', fontWeight: '700' }}>R {myMaxBid.toLocaleString()}</td>
+                            <td style={{ fontWeight: '700' }}>R {lot.currentBid.toLocaleString()}</td>
+                            <td>
+                              {lot.status === 'active' ? (
+                                isHigh ? (
+                                  <span className="badge badge-won">🏆 Winning</span>
+                                ) : (
+                                  <span className="badge badge-live" style={{ background: 'rgba(244, 63, 94, 0.15)', color: 'var(--accent-rose)', border: '1px solid rgba(244, 63, 94, 0.3)' }}>❌ Outbid</span>
+                                )
+                              ) : (
+                                isHigh ? (
+                                  <span className="badge badge-won" style={{ background: 'rgba(16, 185, 129, 0.25)' }}>🎉 Won</span>
+                                ) : (
+                                  <span className="badge badge-closed">Ended</span>
+                                )
+                              )}
+                            </td>
+                            <td>
+                              <Link href={`/auction/${lot.id}`} className="btn btn-secondary btn-sm">
+                                {lot.status === 'active' ? 'Place Counter Bid' : 'View History'}
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Invoices */}
+            <div className="glass-panel" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                📄 Outstanding invoices & Receipts
+              </h2>
+              {invoices.filter(inv => inv.buyerId === currentUser?.id).length === 0 ? (
+                <p style={{ color: 'var(--text-muted)' }}>You have no invoices. Complete and win auctions to generate invoices.</p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="custom-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice ID</th>
+                        <th>Description / Lot</th>
+                        <th>Bid Price</th>
+                        <th>Commission (10%) + VAT</th>
+                        <th>Total Due</th>
+                        <th>Payment Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {invoices.filter(inv => inv.buyerId === currentUser?.id).map((inv) => (
+                        <tr key={inv.id}>
+                          <td><code>{inv.id}</code></td>
+                          <td>{inv.auctionTitle}</td>
+                          <td>R {inv.finalBidPrice.toLocaleString()}</td>
+                          <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                            R {inv.commission.toLocaleString()} + R {inv.vat.toLocaleString()}
+                          </td>
+                          <td style={{ fontWeight: '700', color: 'var(--accent-gold)' }}>R {inv.totalAmount.toLocaleString()}</td>
+                          <td>
+                            <span className={inv.status === 'paid' ? 'badge badge-won' : 'badge badge-live'} style={{ textTransform: 'none' }}>
+                              {inv.status === 'paid' ? '✅ Paid & Settled' : '🔴 Unpaid (48h limit)'}
+                            </span>
+                          </td>
+                          <td>
+                            {inv.status === 'unpaid' ? (
+                              <button 
+                                onClick={() => handleInvoicePayment(inv.id)}
+                                className="btn btn-primary btn-sm"
+                              >
+                                Pay Now (EFT Mock)
+                              </button>
+                            ) : (
+                              <div style={{ fontSize: '0.8rem', color: 'var(--accent-green)' }}>
+                                🧾 Receipt Issued
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* SELLER TAB */}
+        {activeTab === 'seller' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '2rem' }}>
+            {/* List New Item Form */}
+            <div className="glass-panel" style={{ padding: '1.5rem', height: 'fit-content' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1.25rem' }}>➕ List Item for Auction</h2>
+              
+              {formMsg && (
+                <div style={{ 
+                  padding: '0.75rem 1rem', 
+                  borderRadius: 'var(--radius-md)', 
+                  marginBottom: '1rem',
+                  fontSize: '0.85rem',
+                  background: formMsgType === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(244, 63, 94, 0.1)',
+                  color: formMsgType === 'success' ? 'var(--accent-green)' : 'var(--accent-rose)',
+                  border: `1px solid ${formMsgType === 'success' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)'}`
+                }}>
+                  {formMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleCreateListing}>
+                <div className="form-group">
+                  <label className="form-label">Item Title</label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. Cordless Impact Drill 18V"
+                    value={newTitle}
+                    onChange={e => setNewTitle(e.target.value)}
+                    className="form-input"
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Category</label>
+                  <select 
+                    value={newCategory}
+                    onChange={e => setNewCategory(e.target.value)}
+                    className="form-input"
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <option value="Tools & Machinery">Tools & Machinery</option>
+                    <option value="Gadgets & Electronics">Gadgets & Electronics</option>
+                    <option value="Furniture">Furniture</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Description</label>
+                  <textarea 
+                    placeholder="Describe item condition, inclusions, and specifications..."
+                    value={newDescription}
+                    onChange={e => setNewDescription(e.target.value)}
+                    className="form-input"
+                    rows="3"
+                    style={{ resize: 'vertical' }}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Starting Bid (R)</label>
+                    <input 
+                      type="number" 
+                      placeholder="500"
+                      value={newStartingBid}
+                      onChange={e => setNewStartingBid(e.target.value)}
+                      className="form-input"
+                      min="1"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Reserve Price (R)</label>
+                    <input 
+                      type="number" 
+                      placeholder="1500"
+                      value={newReservePrice}
+                      onChange={e => setNewReservePrice(e.target.value)}
+                      className="form-input"
+                      min="1"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Duration (Minutes)</label>
+                  <select
+                    value={newDuration}
+                    onChange={e => setNewDuration(e.target.value)}
+                    className="form-input"
+                  >
+                    <option value="1">1 Minute (Fast Test)</option>
+                    <option value="3">3 Minutes (Fast Test)</option>
+                    <option value="10">10 Minutes</option>
+                    <option value="60">1 Hour</option>
+                    <option value="1440">24 Hours</option>
+                  </select>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
+                    Shorter durations allow quick testing of sniper protection and invoice triggers!
+                  </span>
+                </div>
+
+                <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }}>
+                  Publish Live Auction
+                </button>
+              </form>
+            </div>
+
+            {/* My Listed Items */}
+            <div className="glass-panel" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>📦 Your Listed Lots</h2>
+              
+              {sellerListings.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)' }}>You have not listed any items for sale yet.</p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="custom-table">
+                    <thead>
+                      <tr>
+                        <th>Lot</th>
+                        <th>Starting</th>
+                        <th>High Bid</th>
+                        <th>Reserve Met</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sellerListings.map(lot => {
+                        const hasBids = lot.currentBid > 0;
+                        const reserveMet = lot.currentBid >= lot.reservePrice;
+
+                        return (
+                          <tr key={lot.id}>
+                            <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
+                            <td>R {lot.startingBid.toLocaleString()}</td>
+                            <td style={{ fontWeight: '700' }}>
+                              {hasBids ? `R ${lot.currentBid.toLocaleString()}` : 'No Bids'}
+                            </td>
+                            <td>
+                              {hasBids ? (
+                                reserveMet ? (
+                                  <span style={{ color: 'var(--accent-green)', fontWeight: 'bold' }}>✓ Yes</span>
+                                ) : (
+                                  <span style={{ color: 'var(--accent-rose)', fontWeight: 'bold' }}>✗ No (R {lot.reservePrice.toLocaleString()})</span>
+                                )
+                              ) : (
+                                <span style={{ color: 'var(--text-muted)' }}>-</span>
+                              )}
+                            </td>
+                            <td>
+                              <span className={lot.status === 'active' ? 'badge badge-live' : 'badge badge-closed'}>
+                                {lot.status}
+                              </span>
+                            </td>
+                            <td>
+                              <Link href={`/auction/${lot.id}`} className="btn btn-secondary btn-sm">View Item</Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ADMIN TAB PANEL */}
+        {activeTab === 'admin' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
+            {/* Stat Cards Row */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem' }}>
+              <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center' }}>
+                <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', display: 'block', marginBottom: '0.5rem' }}>Total Listings</span>
+                <span style={{ fontSize: '2.25rem', fontWeight: '800' }}>{totalListings}</span>
+                <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  {activeListings} Active | {closedListings} Closed
+                </span>
+              </div>
+              <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center' }}>
+                <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', display: 'block', marginBottom: '0.5rem' }}>Total System Invoices</span>
+                <span style={{ fontSize: '2.25rem', fontWeight: '800' }}>{invoices.length}</span>
+                <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  {invoices.filter(i => i.status === 'unpaid').length} Outstanding Payments
+                </span>
+              </div>
+              <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', borderColor: 'var(--accent-green)' }}>
+                <span style={{ color: 'var(--accent-green)', fontSize: '0.9rem', display: 'block', marginBottom: '0.5rem' }}>Collected Commissions (Net)</span>
+                <span style={{ fontSize: '2.25rem', fontWeight: '800', color: 'var(--accent-green)' }}>
+                  R {totalRevenue.toLocaleString()}
+                </span>
+                <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  VAT Collected: R {(totalRevenue * 0.15).toLocaleString()}
+                </span>
+              </div>
+              <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', borderColor: 'var(--accent-rose)' }}>
+                <span style={{ color: 'var(--accent-rose)', fontSize: '0.9rem', display: 'block', marginBottom: '0.5rem' }}>Uncollected Commissions</span>
+                <span style={{ fontSize: '2.25rem', fontWeight: '800', color: 'var(--accent-rose)' }}>
+                  R {outstandingCommission.toLocaleString()}
+                </span>
+                <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  Subject to 48-hour profiles locks
+                </span>
+              </div>
+            </div>
+
+            {/* Invoice Tracker Ledger */}
+            <div className="glass-panel" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>🛡️ Invoice ledger & Commission Auditor</h2>
+              {invoices.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)' }}>No invoices have been recorded yet.</p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="custom-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice ID</th>
+                        <th>Winner (Buyer)</th>
+                        <th>Auction Lot</th>
+                        <th>Final Price</th>
+                        <th>Commission (10%)</th>
+                        <th>VAT (15%)</th>
+                        <th>Total Due</th>
+                        <th>Status</th>
+                        <th>Override</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {invoices.map((inv) => (
+                        <tr key={inv.id}>
+                          <td><code>{inv.id}</code></td>
+                          <td>{inv.buyerName}</td>
+                          <td>{inv.auctionTitle}</td>
+                          <td>R {inv.finalBidPrice.toLocaleString()}</td>
+                          <td>R {inv.commission.toLocaleString()}</td>
+                          <td>R {inv.vat.toLocaleString()}</td>
+                          <td style={{ fontWeight: '700' }}>R {inv.totalAmount.toLocaleString()}</td>
+                          <td>
+                            <span className={inv.status === 'paid' ? 'badge badge-won' : 'badge badge-live'}>
+                              {inv.status}
+                            </span>
+                          </td>
+                          <td>
+                            {inv.status === 'unpaid' && (
+                              <button 
+                                onClick={() => handleInvoicePayment(inv.id)}
+                                className="btn btn-secondary btn-sm"
+                                style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
+                              >
+                                Mark Paid
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Quick reset database details */}
+            <div className="glass-panel" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>⚠️ System Diagnostics</h2>
+              <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}>
+                You are currently simulating the platform in demonstration mode. To restore all bidding items, test countdowns, and wipe active invoices back to seed defaults:
+              </p>
+              <button 
+                onClick={() => {
+                  if (confirm('Reset entire system database? All current bids and user-listed lots will be erased.')) {
+                    document.querySelector("button[title='Reset Database to original seed state']").click();
+                  }
+                }}
+                className="btn btn-danger btn-sm"
+              >
+                Flush System & Reload Seed Database
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
