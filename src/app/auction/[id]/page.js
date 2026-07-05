@@ -156,21 +156,36 @@ export default function AuctionDetail({ params }) {
           {/* Card Block */}
           <div className="glass-panel" style={{ overflow: 'hidden' }}>
             {/* Visual Container */}
-            <div 
-              style={{ 
-                height: '320px', 
-                background: lot.category === 'Tools & Machinery' ? 'linear-gradient(135deg, #b45309, #78350f)' :
-                            lot.category === 'Gadgets & Electronics' ? 'linear-gradient(135deg, #6d28d9, #4c1d95)' :
-                            'linear-gradient(135deg, #047857, #064e3b)', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                fontSize: '6rem'
-              }}
-            >
-              {lot.category === 'Tools & Machinery' ? '⚙️' :
-               lot.category === 'Gadgets & Electronics' ? '💻' : '🛋️'}
-            </div>
+            {(() => {
+              let categoryGradient = 'linear-gradient(135deg, #2B2B2B, #B3B3B3)';
+              let categoryIcon = '📦';
+
+              if (lot.category === 'Tools & Machinery') {
+                categoryGradient = 'linear-gradient(135deg, #1C1C1C, #B3B3B3)';
+                categoryIcon = '⚙️';
+              } else if (lot.category === 'Gadgets & Electronics') {
+                categoryGradient = 'linear-gradient(135deg, #FFFFFF, #D4D4D4)';
+                categoryIcon = '💻';
+              } else if (lot.category === 'Furniture') {
+                categoryGradient = 'linear-gradient(135deg, #D4D4D4, #2B2B2B)';
+                categoryIcon = '🛋️';
+              }
+
+              return (
+                <div 
+                  style={{ 
+                    height: '320px', 
+                    background: categoryGradient, 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center',
+                    fontSize: '6rem'
+                  }}
+                >
+                  {categoryIcon}
+                </div>
+              );
+            })()}
 
             {/* Content Area */}
             <div style={{ padding: '2rem' }}>
@@ -197,8 +212,8 @@ export default function AuctionDetail({ params }) {
               </p>
 
               {/* Commission warning notice */}
-              <div style={{ background: 'rgba(245, 158, 11, 0.05)', border: '1px solid rgba(245, 158, 11, 0.2)', padding: '1rem 1.25rem', borderRadius: 'var(--radius-md)' }}>
-                <h4 style={{ color: 'var(--accent-gold)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', padding: '1rem 1.25rem', borderRadius: 'var(--radius-md)' }}>
+                <h4 style={{ color: 'var(--text-primary)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   ⚠️ Platform Commissions Notice
                 </h4>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
@@ -233,8 +248,12 @@ export default function AuctionDetail({ params }) {
                     {/* Sort bids descending */}
                     {[...lot.bids].reverse().map((bid, index) => {
                       const isCurrentUserBid = currentUser && bid.userId === currentUser.id;
+                      const isWinningBid = lot.highBidder === currentUser?.id && bid.amount === lot.currentBid;
+                      const rowBgColor = isCurrentUserBid 
+                        ? (isWinningBid ? 'rgba(16, 185, 129, 0.05)' : 'rgba(244, 63, 94, 0.04)')
+                        : 'transparent';
                       return (
-                        <tr key={index} style={{ backgroundColor: isCurrentUserBid ? 'rgba(245, 158, 11, 0.03)' : 'transparent' }}>
+                        <tr key={index} style={{ backgroundColor: rowBgColor }}>
                           <td style={{ fontWeight: isCurrentUserBid ? '700' : 'normal' }}>
                             {bid.userName} {isCurrentUserBid && '(You)'}
                           </td>
@@ -246,7 +265,7 @@ export default function AuctionDetail({ params }) {
                           </td>
                           <td>
                             {bid.isAutoBid ? (
-                              <span className="badge" style={{ background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-purple)', border: '1px solid rgba(139, 92, 246, 0.2)', fontSize: '0.65rem' }}>Auto</span>
+                              <span className="badge" style={{ background: 'var(--bg-secondary)', color: 'var(--text-muted)', border: '1px solid var(--border-color)', fontSize: '0.65rem' }}>Auto</span>
                             ) : (
                               <span className="badge" style={{ background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', fontSize: '0.65rem' }}>Manual</span>
                             )}
@@ -310,9 +329,9 @@ export default function AuctionDetail({ params }) {
                   marginBottom: '1rem',
                   fontSize: '0.85rem',
                   fontWeight: '500',
-                  background: msgType === 'success' ? 'rgba(16, 185, 129, 0.1)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.1)' : 'rgba(139, 92, 246, 0.1)',
-                  color: msgType === 'success' ? 'var(--accent-green)' : msgType === 'error' ? 'var(--accent-rose)' : 'var(--accent-purple)',
-                  border: `1px solid ${msgType === 'success' ? 'rgba(16, 185, 129, 0.2)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.2)' : 'rgba(139, 92, 246, 0.2)'}`
+                  background: msgType === 'success' ? 'rgba(16, 185, 129, 0.1)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.1)' : 'var(--bg-tertiary)',
+                  color: msgType === 'success' ? 'var(--accent-green)' : msgType === 'error' ? 'var(--accent-rose)' : 'var(--text-primary)',
+                  border: `1px solid ${msgType === 'success' ? 'rgba(16, 185, 129, 0.2)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.2)' : 'var(--border-color)'}`
                 }}
               >
                 {message}

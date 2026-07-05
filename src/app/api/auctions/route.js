@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { readDb, writeDb, updateAuctionStatuses } from '@/lib/db';
+import { readDb, writeDb, updateAuctionStatuses, getWeeklyAuctionWindow } from '@/lib/db';
 
 export async function GET() {
   try {
@@ -34,7 +34,17 @@ export async function POST(request) {
 
     const newLotId = `lot-${100 + db.listings.length + 1}`;
     const now = new Date();
-    const endTime = new Date(now.getTime() + parseFloat(durationMinutes) * 60000);
+    
+    let startTime = now.toISOString();
+    let endTimeStr;
+
+    if (durationMinutes === 'weekly') {
+      const weekly = getWeeklyAuctionWindow(now);
+      startTime = weekly.startTime;
+      endTimeStr = weekly.endTime;
+    } else {
+      endTimeStr = new Date(now.getTime() + parseFloat(durationMinutes) * 60000).toISOString();
+    }
 
     const newListing = {
       id: newLotId,
@@ -47,8 +57,8 @@ export async function POST(request) {
       currentBid: 0,
       highBidder: null,
       bids: [],
-      startTime: now.toISOString(),
-      endTime: endTime.toISOString(),
+      startTime,
+      endTime: endTimeStr,
       sellerId: currentUser,
       status: 'active',
       autoBids: []

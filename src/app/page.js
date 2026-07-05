@@ -5,22 +5,21 @@ import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
 import CountdownTimer from '@/components/CountdownTimer';
 
-// Categories available in seed data
-const CATEGORIES = ['All', 'Tools & Machinery', 'Gadgets & Electronics', 'Furniture'];
+// Categories are now loaded dynamically from active listings database
 
 // Helper to render high-end custom category illustrations
 function CategoryIllustration({ category }) {
-  let gradient = 'linear-gradient(135deg, #4b5563, #1f2937)';
+  let gradient = 'linear-gradient(135deg, #2B2B2B, #B3B3B3)';
   let icon = '📦';
 
   if (category === 'Tools & Machinery') {
-    gradient = 'linear-gradient(135deg, #b45309, #78350f)';
+    gradient = 'linear-gradient(135deg, #1C1C1C, #B3B3B3)';
     icon = '⚙️';
   } else if (category === 'Gadgets & Electronics') {
-    gradient = 'linear-gradient(135deg, #6d28d9, #4c1d95)';
+    gradient = 'linear-gradient(135deg, #FFFFFF, #D4D4D4)';
     icon = '💻';
   } else if (category === 'Furniture') {
-    gradient = 'linear-gradient(135deg, #047857, #064e3b)';
+    gradient = 'linear-gradient(135deg, #D4D4D4, #2B2B2B)';
     icon = '🛋️';
   }
 
@@ -61,6 +60,9 @@ export default function Home() {
   const { listings, currentUser, watchlist, toggleWatchlist, loading, error } = useAuctions();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+
+  // Extract dynamic categories from actual database listings
+  const categories = ['All', ...Array.from(new Set(listings.map(lot => lot.category || 'General')))];
 
   // Filter listings
   const filteredListings = listings.filter((lot) => {
@@ -138,7 +140,7 @@ export default function Home() {
             
             {/* Category Pills */}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
@@ -244,8 +246,8 @@ export default function Home() {
                               </span>
                             ) : (
                               <span className="badge" style={{ display: 'flex', justifyContent: 'center', padding: '0.5rem', width: '100%', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent-rose)', border: '1px solid rgba(244, 63, 94, 0.2)' }}>
-                                ❌ Outbid
-                              </span>
+                              ❌ Outbid
+                            </span>
                             )}
                           </div>
                         )}

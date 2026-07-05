@@ -78,7 +78,7 @@ export default function Header() {
                 padding: '0.4rem 0.8rem', 
                 fontSize: '0.85rem', 
                 width: 'auto',
-                borderColor: 'var(--accent-gold)',
+                borderColor: 'var(--border-color)',
                 cursor: 'pointer'
               }}
             >

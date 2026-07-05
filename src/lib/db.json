@@ -68,10 +68,10 @@
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-06-07T22:51:48.474Z",
-      "endTime": "2026-06-07T23:06:48.474Z",
+      "startTime": "2026-07-05T20:09:04.354Z",
+      "endTime": "2026-07-05T20:24:04.354Z",
       "sellerId": "seller_1",
-      "status": "closed",
+      "status": "active",
       "autoBids": []
     },
     {
@@ -82,48 +82,14 @@
       "image": "toolchest.jpg",
       "reservePrice": 4500,
       "startingBid": 800,
-      "currentBid": 1800,
-      "highBidder": "buyer_1",
-      "bids": [
-        {
-          "userId": "buyer_2",
-          "userName": "Jane Smith (Buyer)",
-          "amount": 900,
-          "timestamp": "2026-06-07T23:12:22.980Z",
-          "isAutoBid": false
-        },
-        {
-          "userId": "buyer_1",
-          "userName": "John Doe (Buyer)",
-          "amount": 1500,
-          "timestamp": "2026-06-07T23:13:05.453Z",
-          "isAutoBid": false
-        },
-        {
-          "userId": "buyer_2",
-          "userName": "Jane Smith (Buyer)",
-          "amount": 1700,
-          "timestamp": "2026-06-07T23:14:40.394Z",
-          "isAutoBid": false
-        },
-        {
-          "userId": "buyer_1",
-          "userName": "John Doe (Buyer)",
-          "amount": 1800,
-          "timestamp": "2026-06-07T23:14:40.494Z",
-          "isAutoBid": true
-        }
-      ],
-      "startTime": "2026-06-07T22:51:48.474Z",
-      "endTime": "2026-06-07T23:51:48.474Z",
+      "currentBid": 0,
+      "highBidder": null,
+      "bids": [],
+      "startTime": "2026-07-05T20:09:04.354Z",
+      "endTime": "2026-07-05T21:09:04.354Z",
       "sellerId": "seller_1",
-      "status": "closed",
-      "autoBids": [
-        {
-          "userId": "buyer_1",
-          "maxAmount": 2500
-        }
-      ]
+      "status": "active",
+      "autoBids": []
     },
     {
       "id": "lot-103",
@@ -158,8 +124,8 @@
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-06-07T22:51:48.475Z",
-      "endTime": "2026-06-07T22:53:48.475Z",
+      "startTime": "2026-07-05T20:09:04.354Z",
+      "endTime": "2026-07-05T20:11:04.354Z",
       "sellerId": "seller_1",
       "status": "closed",
       "autoBids": []
@@ -179,85 +145,26 @@
           "userId": "buyer_1",
           "userName": "John Doe (Buyer)",
           "amount": 6000,
-          "timestamp": "2026-06-07T21:51:48.475Z",
+          "timestamp": "2026-07-05T19:09:04.354Z",
           "isAutoBid": false
         },
         {
           "userId": "buyer_2",
           "userName": "Jane Smith (Buyer)",
           "amount": 8000,
-          "timestamp": "2026-06-07T22:21:48.475Z",
+          "timestamp": "2026-07-05T19:39:04.354Z",
           "isAutoBid": false
         },
         {
           "userId": "buyer_1",
           "userName": "John Doe (Buyer)",
           "amount": 11500,
-          "timestamp": "2026-06-07T22:41:48.475Z",
+          "timestamp": "2026-07-05T19:59:04.354Z",
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-06-07T20:51:48.475Z",
-      "endTime": "2026-06-07T22:51:47.475Z",
-      "sellerId": "seller_1",
-      "status": "closed",
-      "autoBids": []
-    },
-    {
-      "id": "lot-105",
-      "title": "High-Fidelity Wireless Headphones",
-      "description": "Premium active noise-cancelling headphones. Brand new.",
-      "category": "Gadgets & Electronics",
-      "image": "generic-item.jpg",
-      "reservePrice": 900,
-      "startingBid": 400,
-      "currentBid": 0,
-      "highBidder": null,
-      "bids": [],
-      "startTime": "2026-06-07T23:16:48.612Z",
-      "endTime": "2026-06-07T23:17:48.612Z",
-      "sellerId": "seller_1",
-      "status": "closed",
-      "autoBids": []
-    },
-    {
-      "id": "lot-106",
-      "title": "High-Fidelity Wireless Headphones v2",
-      "description": "Premium active noise-cancelling headphones. Brand new.",
-      "category": "Gadgets & Electronics",
-      "image": "generic-item.jpg",
-      "reservePrice": 900,
-      "startingBid": 400,
-      "currentBid": 400,
-      "highBidder": "buyer_1",
-      "bids": [
-        {
-          "userId": "buyer_1",
-          "userName": "John Doe (Buyer)",
-          "amount": 400,
-          "timestamp": "2026-06-07T23:21:36.988Z",
-          "isAutoBid": false
-        }
-      ],
-      "startTime": "2026-06-07T23:20:59.182Z",
-      "endTime": "2026-06-07T23:23:36.988Z",
-      "sellerId": "seller_1",
-      "status": "closed",
-      "autoBids": []
-    },
-    {
-      "id": "lot-107",
-      "title": "Test Luxury Watch",
-      "description": "Beautiful bouncy micro-animated luxury watch.",
-      "category": "Gadgets & Electronics",
-      "image": "generic-item.jpg",
-      "reservePrice": 1500,
-      "startingBid": 500,
-      "currentBid": 0,
-      "highBidder": null,
-      "bids": [],
-      "startTime": "2026-06-24T02:48:41.235Z",
-      "endTime": "2026-06-24T03:48:41.235Z",
+      "startTime": "2026-07-05T18:09:04.354Z",
+      "endTime": "2026-07-05T20:09:03.354Z",
       "sellerId": "seller_1",
       "status": "closed",
       "autoBids": []
@@ -275,8 +182,8 @@
       "commission": 1150,
       "vat": 172.5,
       "totalAmount": 12822.5,
-      "status": "paid",
-      "createdAt": "2026-06-07T22:51:47.475Z"
+      "status": "unpaid",
+      "createdAt": "2026-07-05T20:09:03.354Z"
     },
     {
       "id": "INV-1002",
@@ -289,61 +196,18 @@
       "commission": 120,
       "vat": 18,
       "totalAmount": 1338,
-      "status": "paid",
-      "createdAt": "2026-06-07T22:59:37.461Z"
-    },
-    {
-      "id": "INV-1003",
-      "auctionId": "lot-101",
-      "auctionTitle": "Industrial Power Generator 5.5KVA",
-      "buyerId": "buyer_2",
-      "buyerName": "Jane Smith (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 2800,
-      "commission": 280,
-      "vat": 42,
-      "totalAmount": 3122,
-      "status": "paid",
-      "createdAt": "2026-06-07T23:06:49.367Z"
-    },
-    {
-      "id": "INV-1004",
-      "auctionId": "lot-106",
-      "auctionTitle": "High-Fidelity Wireless Headphones v2",
-      "buyerId": "buyer_1",
-      "buyerName": "John Doe (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 400,
-      "commission": 40,
-      "vat": 6,
-      "totalAmount": 446,
-      "status": "paid",
-      "createdAt": "2026-06-07T23:23:38.233Z"
-    },
-    {
-      "id": "INV-1005",
-      "auctionId": "lot-102",
-      "auctionTitle": "Professional Tool Chest (150 Pieces)",
-      "buyerId": "buyer_1",
-      "buyerName": "John Doe (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 1800,
-      "commission": 180,
-      "vat": 27,
-      "totalAmount": 2007,
-      "status": "paid",
-      "createdAt": "2026-06-07T23:51:48.733Z"
+      "status": "unpaid",
+      "createdAt": "2026-07-05T20:11:26.749Z"
     }
   ],
   "watchlists": {
     "buyer_1": [
       "lot-101",
-      "lot-103",
-      "lot-107"
+      "lot-103"
     ],
     "buyer_2": [
       "lot-101"
     ]
   },
-  "currentUser": "admin"
+  "currentUser": "buyer_1"
 }

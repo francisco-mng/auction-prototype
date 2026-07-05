@@ -31,10 +31,12 @@ export default function Dashboard() {
   // Seller Listing Form state
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState('Tools & Machinery');
+  const [customCategory, setCustomCategory] = useState('');
+  const [isCustom, setIsCustom] = useState(false);
   const [newDescription, setNewDescription] = useState('');
   const [newStartingBid, setNewStartingBid] = useState('');
   const [newReservePrice, setNewReservePrice] = useState('');
-  const [newDuration, setNewDuration] = useState('10'); // Default 10 minutes
+  const [newDuration, setNewDuration] = useState('weekly'); // Default Weekly Cycle
   const [formMsg, setFormMsg] = useState(null);
   const [formMsgType, setFormMsgType] = useState('info');
 
@@ -42,12 +44,16 @@ export default function Dashboard() {
     e.preventDefault();
     setFormMsg(null);
     try {
+      const categoryToSubmit = isCustom ? customCategory.trim() : newCategory;
+      if (!categoryToSubmit) {
+        throw new Error('Please specify a category');
+      }
       const res = await fetch('/api/auctions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: newTitle,
-          category: newCategory,
+          category: categoryToSubmit,
           description: newDescription,
           startingBid: parseFloat(newStartingBid),
           reservePrice: parseFloat(newReservePrice),
@@ -68,7 +74,10 @@ export default function Dashboard() {
       setNewDescription('');
       setNewStartingBid('');
       setNewReservePrice('');
-      setNewDuration('10');
+      setNewDuration('weekly');
+      setCustomCategory('');
+      setIsCustom(false);
+      setNewCategory('Tools & Machinery');
 
       // Refresh listings
       await refreshData();
@@ -223,11 +232,11 @@ export default function Dashboard() {
                                 isHigh ? (
                                   <span className="badge badge-won">🏆 Winning</span>
                                 ) : (
-                                  <span className="badge badge-live" style={{ background: 'rgba(244, 63, 94, 0.15)', color: 'var(--accent-rose)', border: '1px solid rgba(244, 63, 94, 0.3)' }}>❌ Outbid</span>
+                                  <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', border: '1px solid var(--border-color)' }}>❌ Outbid</span>
                                 )
                               ) : (
                                 isHigh ? (
-                                  <span className="badge badge-won" style={{ background: 'rgba(16, 185, 129, 0.25)' }}>🎉 Won</span>
+                                  <span className="badge badge-won">🎉 Won</span>
                                 ) : (
                                   <span className="badge badge-closed">Ended</span>
                                 )
@@ -345,14 +354,35 @@ export default function Dashboard() {
                   <label className="form-label">Category</label>
                   <select 
                     value={newCategory}
-                    onChange={e => setNewCategory(e.target.value)}
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (val === 'Custom') {
+                        setIsCustom(true);
+                        setNewCategory('Custom');
+                      } else {
+                        setIsCustom(false);
+                        setNewCategory(val);
+                      }
+                    }}
                     className="form-input"
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', marginBottom: isCustom ? '0.5rem' : '0' }}
                   >
                     <option value="Tools & Machinery">Tools & Machinery</option>
                     <option value="Gadgets & Electronics">Gadgets & Electronics</option>
                     <option value="Furniture">Furniture</option>
+                    <option value="Custom">Custom / Other...</option>
                   </select>
+                  {isCustom && (
+                    <input 
+                      type="text" 
+                      placeholder="Enter custom category (e.g., Vehicles, Art)..."
+                      value={customCategory}
+                      onChange={e => setCustomCategory(e.target.value)}
+                      className="form-input"
+                      style={{ marginTop: '0.5rem' }}
+                      required
+                    />
+                  )}
                 </div>
 
                 <div className="form-group">
@@ -402,6 +432,7 @@ export default function Dashboard() {
                     onChange={e => setNewDuration(e.target.value)}
                     className="form-input"
                   >
+                    <option value="weekly">Weekly Cycle (Friday 5 PM - Sunday 5 PM)</option>
                     <option value="1">1 Minute (Fast Test)</option>
                     <option value="3">3 Minutes (Fast Test)</option>
                     <option value="10">10 Minutes</option>

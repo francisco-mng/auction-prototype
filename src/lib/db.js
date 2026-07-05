@@ -86,8 +86,55 @@ export function updateAuctionStatuses() {
   return db;
 }
 
+// Calculate the Friday 5 PM - Sunday 5 PM weekly window
+export function getWeeklyAuctionWindow(now = new Date()) {
+  const day = now.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  const hours = now.getHours();
+  
+  let startTime = new Date(now);
+  let endTime = new Date(now);
+  
+  // Check if we are currently inside a weekend auction window (Friday 17:00 to Sunday 17:00)
+  let isInside = false;
+  if (day === 5 && hours >= 17) isInside = true; // Friday after 5pm
+  if (day === 6) isInside = true;                // Saturday all day
+  if (day === 0 && hours < 17) isInside = true;  // Sunday before 5pm
+  
+  if (isInside) {
+    // Started this week's Friday at 5pm
+    let daysSinceFriday = day === 0 ? 2 : day - 5;
+    startTime.setDate(now.getDate() - daysSinceFriday);
+    startTime.setHours(17, 0, 0, 0);
+    
+    // Ends this week's Sunday at 5pm
+    let daysToSunday = day === 0 ? 0 : 7 - day;
+    endTime.setDate(now.getDate() + daysToSunday);
+    endTime.setHours(17, 0, 0, 0);
+  } else {
+    // Calculate upcoming weekend window
+    let daysToFriday = (5 - day + 7) % 7;
+    if (daysToFriday === 0 && hours >= 17) {
+      daysToFriday = 7;
+    }
+    
+    startTime.setDate(now.getDate() + daysToFriday);
+    startTime.setHours(17, 0, 0, 0);
+    
+    endTime = new Date(startTime);
+    endTime.setDate(startTime.getDate() + 2);
+    endTime.setHours(17, 0, 0, 0);
+  }
+  
+  return {
+    startTime: startTime.toISOString(),
+    endTime: endTime.toISOString()
+  };
+}
+
 // Reset database to initial seed data
 export function resetDatabase() {
+  const weekly = getWeeklyAuctionWindow();
+  
   const seed = {
     users: [
       {
@@ -158,8 +205,8 @@ export function resetDatabase() {
             isAutoBid: false
           }
         ],
-        startTime: new Date().toISOString(),
-        endTime: new Date(Date.now() + 15 * 60000).toISOString(), // Ends in 15 mins
+        startTime: weekly.startTime,
+        endTime: weekly.endTime,
         sellerId: "seller_1",
         status: "active",
         autoBids: []
@@ -175,8 +222,8 @@ export function resetDatabase() {
         currentBid: 0,
         highBidder: null,
         bids: [],
-        startTime: new Date().toISOString(),
-        endTime: new Date(Date.now() + 60 * 60000).toISOString(), // Ends in 1 hour
+        startTime: weekly.startTime,
+        endTime: weekly.endTime,
         sellerId: "seller_1",
         status: "active",
         autoBids: []
