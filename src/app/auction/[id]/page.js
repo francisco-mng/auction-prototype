@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
 import CountdownTimer from '@/components/CountdownTimer';
+import { usePlaceBidMutation, useSetupAutoBidMutation } from '@/hooks/use-auction-queries';
+
 // Local helper to avoid importing backend 'fs' module in client-side code
 function getMinIncrement(currentBid) {
   if (currentBid < 500) return 50;
@@ -16,7 +18,10 @@ export default function AuctionDetail({ params }) {
   const unwrappedParams = React.use(params);
   const { id } = unwrappedParams;
   
-  const { listings, currentUser, placeBid, placeAutoBid, toggleWatchlist, watchlist } = useAuctions();
+  const { listings, currentUser, toggleWatchlist, watchlist } = useAuctions();
+  
+  const placeBidMutation = usePlaceBidMutation(id, currentUser?.id);
+  const setupAutoBidMutation = useSetupAutoBidMutation(id, currentUser?.id);
   
   const [bidAmount, setBidAmount] = useState('');
   const [autoBidAmount, setAutoBidAmount] = useState('');
@@ -87,7 +92,7 @@ export default function AuctionDetail({ params }) {
         throw new Error(`Minimum bid required is R${minRequiredBid.toLocaleString()}`);
       }
       
-      const result = await placeBid(lot.id, amount);
+      const result = await placeBidMutation.mutateAsync({ amount, expectedVersion: lot.version });
       
       if (result.wasOutbidByAuto) {
         setMsgType('info');
@@ -116,7 +121,7 @@ export default function AuctionDetail({ params }) {
         throw new Error(`Minimum auto-bid limit is R${minRequiredAutoBid.toLocaleString()}`);
       }
 
-      const result = await placeAutoBid(lot.id, amount);
+      const result = await setupAutoBidMutation.mutateAsync({ maxAmount: amount });
       
       if (result.wasOutbidByAuto) {
         setMsgType('info');

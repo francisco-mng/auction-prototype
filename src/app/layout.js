@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuctionProvider } from "@/context/AuctionContext";
+import TanstackProvider from "@/providers/tanstack-provider";
 import Header from "@/components/Header";
 
 const geistSans = Geist({
@@ -41,17 +42,19 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <AuctionProvider>
-          <Header />
-          <main className="main-content">
-            {children}
-          </main>
-          <footer className="footer">
-            <div className="container">
-              <p>&copy; {new Date().getFullYear()} Auction System Prototype. All rights reserved. Subject to a 10% buyer commission + 15% VAT on commission.</p>
-            </div>
-          </footer>
-        </AuctionProvider>
+        <TanstackProvider>
+          <AuctionProvider>
+            <Header />
+            <main className="main-content">
+              {children}
+            </main>
+            <footer className="footer">
+              <div className="container">
+                <p>&copy; {new Date().getFullYear()} Auction System Prototype. All rights reserved. Subject to a 10% buyer commission + 15% VAT on commission.</p>
+              </div>
+            </footer>
+          </AuctionProvider>
+        </TanstackProvider>
       </body>
     </html>
   );
