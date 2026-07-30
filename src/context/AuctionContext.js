@@ -1,8 +1,10 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { HubConnectionBuilder } from '@microsoft/signalr';
 
 const AuctionContext = createContext(null);
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export function AuctionProvider({ children }) {
   const [listings, setListings] = useState([]);
@@ -18,7 +20,7 @@ export function AuctionProvider({ children }) {
     if (showLoading) setLoading(true);
     try {
       // Fetch auctions
-      const res = await fetch('/api/auctions');
+      const res = await fetch(`${API_BASE}/api/auctions`);
       if (!res.ok) throw new Error('Failed to fetch auctions');
       const data = await res.json();
       
@@ -31,7 +33,7 @@ export function AuctionProvider({ children }) {
       setWatchlist(data.watchlists?.[data.currentUser] || []);
 
       // Fetch invoices
-      const invRes = await fetch('/api/invoices');
+      const invRes = await fetch(`${API_BASE}/api/invoices`);
       if (invRes.ok) {
         const invData = await invRes.json();
         setInvoices(invData.invoices || []);
@@ -46,29 +48,93 @@ export function AuctionProvider({ children }) {
     }
   }, []);
 
-  // Poll database for updates every 1.5 seconds (simulates live WebSocket)
+  // Establish SignalR WebSocket connection & setup data sync
   useEffect(() => {
     fetchData(true);
 
-    const interval = setInterval(() => {
-      fetchData(false);
-    }, 1500);
+    const connection = new HubConnectionBuilder()
+      .withUrl(`${API_BASE}/hubs/auctions`)
+      .withAutomaticReconnect()
+      .build();
 
-    return () => clearInterval(interval);
+    // Listen for live bids
+    connection.on('ReceiveBid', (data) => {
+      // data: { auctionId, highBidder, currentBid, bids, endTime, sniperTriggered, version }
+      setListings(prevListings =>
+        prevListings.map(lot => {
+          if (lot.id === data.auctionId) {
+            return {
+              ...lot,
+              highBidder: data.highBidder,
+              currentBid: data.currentBid,
+              bids: data.bids,
+              endTime: data.endTime,
+              version: data.version
+            };
+          }
+          return lot;
+        })
+      );
+
+      // If sniper is triggered, we can push a small toast/alert or log
+      if (data.sniperTriggered) {
+        console.warn(`Sniper protection triggered for lot ${data.auctionId}. End time extended!`);
+      }
+    });
+
+    // Listen for auction close events (generates invoice client-side)
+    connection.on('AuctionClosed', (data) => {
+      // data: { auctionId, status, invoice }
+      setListings(prevListings =>
+        prevListings.map(lot => {
+          if (lot.id === data.auctionId) {
+            return {
+              ...lot,
+              status: data.status
+            };
+          }
+          return lot;
+        })
+      );
+
+      if (data.invoice) {
+        setInvoices(prevInvoices => {
+          if (prevInvoices.some(inv => inv.id === data.invoice.id)) return prevInvoices;
+          return [...prevInvoices, data.invoice];
+        });
+      }
+    });
+
+    connection.start()
+      .then(() => console.log('Successfully connected to ASP.NET Core SignalR hub.'))
+      .catch(err => console.error('SignalR connection failed: ', err));
+
+    // Slow fallback sweep poll every 15 seconds to sync users, watchlists, paid invoices, etc.
+    const fallbackPoll = setInterval(() => {
+      fetchData(false);
+    }, 15000);
+
+    return () => {
+      clearInterval(fallbackPoll);
+      connection.stop();
+    };
   }, [fetchData]);
 
   // Submit a manual bid
   const placeBid = async (auctionId, amount) => {
     try {
-      const res = await fetch(`/api/auctions/${auctionId}/bid`, {
+      const lot = listings.find(l => l.id === auctionId);
+      const expectedVersion = lot ? lot.version : null;
+
+      const res = await fetch(`${API_BASE}/api/auctions/${auctionId}/bid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify({ amount, expectedVersion }),
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to place bid');
       
-      // Update immediately
+      // Update local state immediately
       await fetchData(false);
       return data;
     } catch (err) {
@@ -79,7 +145,7 @@ export function AuctionProvider({ children }) {
   // Submit an auto-bid
   const placeAutoBid = async (auctionId, maxAmount) => {
     try {
-      const res = await fetch(`/api/auctions/${auctionId}/bid`, {
+      const res = await fetch(`${API_BASE}/api/auctions/${auctionId}/bid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount: maxAmount, isAutoBid: true }),
@@ -87,7 +153,7 @@ export function AuctionProvider({ children }) {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to setup auto-bid');
       
-      // Update immediately
+      // Update local state immediately
       await fetchData(false);
       return data;
     } catch (err) {
@@ -98,7 +164,7 @@ export function AuctionProvider({ children }) {
   // Toggle watchlist
   const toggleWatchlist = async (auctionId) => {
     try {
-      const res = await fetch(`/api/auctions/${auctionId}/watch`, {
+      const res = await fetch(`${API_BASE}/api/auctions/${auctionId}/watch`, {
         method: 'POST',
       });
       const data = await res.json();
@@ -115,7 +181,7 @@ export function AuctionProvider({ children }) {
   const switchUser = async (userId) => {
     setLoading(true);
     try {
-      const res = await fetch('/api/users', {
+      const res = await fetch(`${API_BASE}/api/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId }),
@@ -134,7 +200,7 @@ export function AuctionProvider({ children }) {
   // Settle Invoice
   const payInvoice = async (invoiceId) => {
     try {
-      const res = await fetch('/api/invoices', {
+      const res = await fetch(`${API_BASE}/api/invoices`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ invoiceId }),
@@ -153,7 +219,7 @@ export function AuctionProvider({ children }) {
   const resetDb = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/reset', { method: 'POST' });
+      const res = await fetch(`${API_BASE}/api/reset`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to reset database');
       

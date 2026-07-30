@@ -15,16 +15,18 @@
   --text-secondary: #D4D4D4;    /* Light gray secondary text */
   --text-muted: #B3B3B3;        /* Medium gray muted text */
   
-  --accent-gold: #FFFFFF;       /* High contrast white action accent */
+  --accent-gold: #FFFFFF;       /* High contrast white highlight */
   --accent-gold-hover: #D4D4D4;
   --accent-gold-glow: rgba(255, 255, 255, 0.1);
+  --btn-primary-bg: #2B2B2B;    /* Dark charcoal for dark mode primary button */
+  --btn-primary-text: #FFFFFF;  /* White text on dark button */
   
   --accent-green: #10b981;      /* Emerald Green for success & win states */
   --accent-green-hover: #059669;
   --accent-green-glow: rgba(16, 185, 129, 0.15);
   
-  --accent-purple: #B3B3B3;     /* Proxy auto bid default tag colors */
-  --accent-purple-hover: #FFFFFF;
+  --accent-purple: #a78bfa;     /* Premium lavender for proxy auto-bidding */
+  --accent-purple-hover: #c4b5fd;
   
   --accent-rose: #f43f5e;       /* Rose Red for warnings & outbid alerts */
   --accent-rose-hover: #e11d48;
@@ -64,16 +66,18 @@
   --text-secondary: #404040;
   --text-muted: #B3B3B3;
   
-  --accent-gold: #2B2B2B;       /* Snappy dark action accent */
+  --accent-gold: #2B2B2B;       /* Snappy dark highlight */
   --accent-gold-hover: #404040;
   --accent-gold-glow: rgba(43, 43, 43, 0.1);
+  --btn-primary-bg: #FFFFFF;    /* White for light mode primary button */
+  --btn-primary-text: #2B2B2B;  /* Dark text on white button */
   
   --accent-green: #0f9f6e;      /* Green validation */
   --accent-green-hover: #0b7a53;
   --accent-green-glow: rgba(15, 159, 110, 0.15);
   
-  --accent-purple: #B3B3B3;
-  --accent-purple-hover: #2B2B2B;
+  --accent-purple: #6d28d9;     /* Deep premium purple for light theme contrast */
+  --accent-purple-hover: #4c1d95;
   
   --accent-rose: #e02424;       /* Red validation */
   --accent-rose-hover: #c81e1e;
@@ -219,8 +223,9 @@ a:hover {
 }
 
 .btn-primary {
-  background: var(--accent-gold);
-  color: #000000;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border: 1px solid var(--border-color);
 }
 
 .btn-primary:hover {
@@ -242,6 +247,18 @@ a:hover {
   background: var(--bg-secondary);
   border-color: var(--accent-gold);
   color: var(--accent-gold);
+}
+
+.btn-purple {
+  background: var(--bg-tertiary);
+  color: var(--accent-purple);
+  border: 1px solid var(--accent-purple);
+}
+
+.btn-purple:hover {
+  background: var(--bg-secondary);
+  border-color: var(--accent-purple-hover);
+  color: var(--accent-purple-hover);
 }
 
 .btn-danger {

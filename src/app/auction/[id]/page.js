@@ -441,8 +441,8 @@ export default function AuctionDetail({ params }) {
 
                         <button 
                           type="submit" 
-                          className="btn btn-secondary"
-                          style={{ width: '100%', borderColor: 'var(--accent-purple)', color: 'var(--accent-purple)' }}
+                          className="btn btn-purple"
+                          style={{ width: '100%' }}
                         >
                           Enable Auto-Bidding
                         </button>

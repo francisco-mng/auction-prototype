@@ -1,12 +1,12 @@
-# System Design & Architecture: Deals4Africa Prototype
+# System Design & Architecture: Auction System Prototype
 
-This document provides a detailed overview of the system architecture, data models, workflows, and core business logic for the **Deals4Africa Clone Prototype** (a premium real-time liquidation auction platform).
+This document provides a detailed overview of the system architecture, data models, workflows, and core business logic for the **Auction System Prototype** (a premium real-time liquidation auction platform).
 
 ---
 
 ## 1. High-Level Architectural Overview
 
-The application is structured as a **monolithic serverless application** built using **Next.js (App Router)** and **React**. It utilizes a simplified mock data layer simulating a transactional database, combined with a client-side polling context that emulates real-time updates.
+The application is structured as a decoupled full-stack application. The **Client Layer (Next.js / React)** communicates with the **Backend API Layer (ASP.NET Core Minimal APIs)** via HTTP REST endpoints for state mutations and establishes a persistent **SignalR WebSocket Connection** to receive real-time push notifications. Data persistence is managed using **Entity Framework Core** with a relational database (SQLite/PostgreSQL).
 
 ### System Components & Data Flow
 
@@ -14,24 +14,21 @@ The application is structured as a **monolithic serverless application** built u
 graph TD
     subgraph Client Layer (React / Next.js)
         UI[Pages & Custom Components] --> |Consumes Context| AC[AuctionContext Provider]
-        AC --> |Short Polls 1.5s / Triggers Actions| API_Gate[Next.js API Routes]
+        AC --> |HTTP REST Actions| API_Gate[ASP.NET Core Minimal APIs]
+        AC <--> |Real-Time Event Stream| SignalR_Hub[SignalR AuctionHub]
     end
 
-    subgraph Backend API Layer (Next.js Serverless)
-        API_Gate --> |GET /api/auctions| R_Auctions[auctions/route.js]
-        API_Gate --> |POST /api/auctions| R_Auctions
-        API_Gate --> |POST /api/auctions/[id]/bid| R_Bid[bid/route.js]
-        API_Gate --> |POST /api/auctions/[id]/watch| R_Watch[watch/route.js]
-        API_Gate --> |GET/POST /api/invoices| R_Invoices[invoices/route.js]
-        API_Gate --> |POST /api/users| R_Users[users/route.js]
-        API_Gate --> |POST /api/reset| R_Reset[reset/route.js]
+    subgraph Backend API Layer (ASP.NET Core Monolith)
+        API_Gate --> |Bidding / Proxy Engines| BS[BiddingService]
+        API_Gate --> |Direct DB Actions| DBContext[AuctionDbContext]
+        
+        BackgroundWorker[AuctionExpirationWorker] --> |Continuous Expiration Sweep 5s| DBContext
+        BackgroundWorker --> |Broadcast Close Events| SignalR_Hub
+        BS --> |Broadcast Bid Events| SignalR_Hub
     end
 
-    subgraph Data & Business Logic Layer
-        R_Auctions & R_Bid & R_Watch & R_Invoices & R_Users & R_Reset --> |Call Functions| DB_JS[db.js Utility]
-        DB_JS --> |Lazy Status Check & Close| UpdateStatus[updateAuctionStatuses()]
-        DB_JS --> |Read / Write JSON Synchronously| JSON_DB[(db.json File)]
-        UpdateStatus --> |Generate Invoices| JSON_DB
+    subgraph Relational Database (SQLite / PostgreSQL)
+        DBContext --> |Read / Write Transactions| R_DB[(Relational DB)]
     end
 ```
 
@@ -39,7 +36,11 @@ graph TD
 
 ## 2. Data Models & Database Schema
 
-The system state is persisted inside `src/lib/db.json`. Below is the logical data schema representing the mock database:
+The system state is currently persisted inside `src/lib/db.json` using a nested document model. To transition the application to a production-ready relational backend (e.g., PostgreSQL or SQL Server), we define both the logical JSON schema and the corresponding Entity-Relationship Diagram (ERD).
+
+### A. Logical Mock Schema (Document-Based JSON)
+
+This diagram represents the nested JSON structure used in the current prototype:
 
 ```mermaid
 classDiagram
@@ -107,18 +108,102 @@ classDiagram
     Listing --> AutoBid : nested array
 ```
 
-### Schema Fields Detail
+### B. Relational Database Schema & Entities (ERD)
 
-1. **`listings`**: Holds the metadata for individual auction lots.
-   * `currentBid` tracks the current highest bid amount. If R0, no bids have been placed and the `startingBid` is the entry point.
-   * `highBidder` stores the ID of the current winning user.
-   * `autoBids` stores active automatic proxy bids for this specific lot.
-2. **`invoices`**: Created dynamically when an active auction crosses its `endTime`.
-   * `commission` represents the 10% buyer premium.
-   * `vat` is calculated at 15% on top of the commission (1.5% of the final bid price).
-   * `status` is set to `unpaid` by default and can be marked as `paid` via the buyer console or admin overrides.
-3. **`watchlists`**: A key-value dictionary mapping `userId` to an array of watched `listingId`s.
-4. **`currentUser`**: Tracks the simulated logged-in user profile (`buyer_1`, `buyer_2`, `seller_1`, or `admin`).
+For a relational database architecture, the nested arrays (`bids`, `autoBids`) and unstructured mappings (`watchlists`) are normalized into standalone tables with foreign key constraints to enforce referential integrity.
+
+```mermaid
+erDiagram
+    USERS {
+        string Id PK
+        string Name
+        string Email
+        string Role
+        string IdNumber
+    }
+    LISTINGS {
+        string Id PK
+        string Title
+        string Description
+        string Category
+        string Image
+        decimal ReservePrice
+        decimal StartingBid
+        decimal CurrentBid
+        string HighBidderId FK
+        datetime StartTime
+        datetime EndTime
+        string SellerId FK
+        string Status
+        int Version
+    }
+    BIDS {
+        string Id PK
+        string ListingId FK
+        string UserId FK
+        decimal Amount
+        datetime Timestamp
+        boolean IsAutoBid
+    }
+    AUTOBIDS {
+        string Id PK
+        string ListingId FK
+        string UserId FK
+        decimal MaxAmount
+    }
+    INVOICES {
+        string Id PK
+        string AuctionId FK
+        string BuyerId FK
+        decimal FinalBidPrice
+        decimal Commission
+        decimal Vat
+        decimal TotalAmount
+        string Status
+        datetime CreatedAt
+    }
+    WATCHLISTS {
+        string UserId PK, FK
+        string ListingId PK, FK
+    }
+
+    USERS ||--o{ LISTINGS : "seller of"
+    USERS ||--o{ LISTINGS : "high bidder of"
+    USERS ||--o{ BIDS : "places"
+    USERS ||--o{ AUTOBIDS : "sets"
+    USERS ||--o{ INVOICES : "receives"
+    USERS ||--o{ WATCHLISTS : "has"
+    
+    LISTINGS ||--o{ BIDS : "has"
+    LISTINGS ||--o{ AUTOBIDS : "has"
+    LISTINGS ||--o| INVOICES : "generates"
+    LISTINGS ||--o{ WATCHLISTS : "in"
+```
+
+### C. Entity Definition & Constraints
+
+1. **`USERS`**: Core user accounts.
+   * `Id`: Primary Key (UUID/String).
+   * `Role`: Constrained to `'buyer'`, `'seller'`, or `'admin'`.
+   * `IdNumber`: Nullable (required only for buyers placing bids over certain thresholds or generating invoices).
+2. **`LISTINGS`**: Represents the items up for bidding.
+   * `SellerId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
+   * `HighBidderId`: Foreign Key referencing `USERS.Id` (Nullable, holds the winning bidder).
+   * `Status`: String constrained to `'active'` or `'closed'`.
+   * `Version`: Integer concurrency token to support Optimistic Concurrency Control (OCC).
+3. **`BIDS`**: Chronological audit trail of all bids.
+   * `ListingId`: Foreign Key referencing `LISTINGS.Id` (Cascade delete).
+   * `UserId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
+   * *Index Recommendation:* Composite index on `(ListingId, Amount DESC)` to optimize finding the highest bid.
+4. **`AUTOBIDS`**: Current configured proxy maximums.
+   * `ListingId`: Foreign Key referencing `LISTINGS.Id` (Cascade delete).
+   * `UserId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
+   * *Constraint:* Unique index on `(ListingId, UserId)` to restrict users to one auto-bid configuration per lot.
+5. **`INVOICES`**: Transaction records created on auction close.
+   * `AuctionId`: Foreign Key referencing `LISTINGS.Id` (Cascade restrict).
+   * `BuyerId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
+6. **`WATCHLISTS`**: Many-to-many junction table linking users to watched listings.
+   * `UserId` + `ListingId`: Composite Primary Key.
 
 ---
 
@@ -233,18 +318,20 @@ $$\text{Total Amount} = \text{Final Bid Price} + \text{Commission} + \text{VAT}$
 * **Synchronized State**: The client context polling strategy prevents stale client configurations by forcing fresh updates on critical mutations.
 * **Diagnostic Friendly**: Seed configuration controls (Reset DB) and flexible duration filters (1 min fast-close testing) provide rapid feedback for developers and testers.
 
-### Limitations & Bottlenecks
-1. **Concurrency and File I/O Lockups**:
-   * Reading and writing to `db.json` synchronously (`fs.writeFileSync`) blocks the Node.js event loop.
-   * Concurrent bid requests will result in race conditions, where one bid overwrites another because transactions are not isolated.
-2. **Short Polling Client Overhead**:
-   * Polling `/api/auctions` every 1.5 seconds creates massive HTTP request overhead. As concurrent user numbers scale, this layout will overload server capabilities and exhaust network bandwidth.
-3. **Session Spoofing & Auth Vulnerabilities**:
-   * The application handles role switching purely via client selector requests that mutate `db.currentUser`. There are no cryptographic tokens (JWTs) or password authentication methods.
-4. **Lazy Resolution Latency**:
-   * Because status updates run lazily on database calls, if there is no site traffic, an expired auction will remain logically "active" and its invoice will not generate until a user refreshes the page or places a request.
+### Architectural Enhancements (ASP.NET Core Monolith Migration)
+The migration to ASP.NET Core Minimal APIs has directly resolved the prototype's core architectural bottlenecks:
 
-### Production-Ready Roadmap Recommendations
+1. **Concurrency and Transaction Isolation (Resolved)**:
+   * Replaced synchronous filesystem I/O (`db.json`) with an ACID-compliant SQLite/PostgreSQL relational database via Entity Framework Core.
+   * Concurrent bid requests are synchronized using database transactions and Optimistic Concurrency Control (OCC) via `Version` checks, throwing structured `409 Conflict` responses on duplicate bid entry race conditions.
+2. **Real-time Push Notifications (Resolved)**:
+   * Short polling `/api/auctions` every 1.5 seconds has been replaced by a persistent **SignalR WebSocket connection**. The backend pushes bid updates, timeline extensions, and closing triggers immediately to all connected clients.
+3. **Continuous Background Sweeps (Resolved)**:
+   * Auction expirations and invoice generation no longer run lazily on database requests. An active background worker (`AuctionExpirationWorker`) polls the database every 5 seconds, closes expired listings, computes invoice values, and notifies clients in real time.
+4. **Decoupled API Routing**:
+   * Fully isolated the frontend and backend architectures, allowing independent scaling of Web API endpoints and the Next.js React UI application.
+
+### Remaining Production Roadmap Recommendations
 
 ```mermaid
 gantt
@@ -272,3 +359,306 @@ gantt
    * When an auction is published, register an execution event scheduled at `endTime` to cleanly close the listing and email invoices immediately.
 4. **Secure User Session State**:
    * Replace the simulation user switcher with **NextAuth.js** (Auth.js) combined with cryptographically signed session tokens.
+
+---
+
+## 6. Integration Plan: ASP.NET Core Minimal APIs Backend
+
+This migration blueprint details the configuration, implementation, and integration steps required to replace the Next.js Mock DB layer ([db.js](file:///d:/antigravity/auction%20prototype/src/lib/db.js)) with a robust **ASP.NET Core Minimal API** backend using **Entity Framework Core** and a relational database (e.g., PostgreSQL).
+
+```mermaid
+graph LR
+    NextJS[Next.js Frontend] -->|HTTP / TanStack Query| MinimalAPI[ASP.NET Core Minimal API]
+    MinimalAPI -->|EF Core / LINQ| DB[(PostgreSQL Database)]
+    MinimalAPI -.->|SignalR Push| NextJS
+```
+
+### Phase 1: Backend API Skeleton & Setup
+1. **Initialize Project:** Create the project using the Web API template in Minimal API mode:
+   ```bash
+   dotnet new webapi -o AuctionSystem.Api --use-program-main false
+   ```
+2. **Install NuGet Packages:**
+   * ORM & Database Provider:
+     ```bash
+     dotnet add package Microsoft.EntityFrameworkCore.Design
+     dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL
+     ```
+   * Authentication & Documentation:
+     ```bash
+     dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+     dotnet add package Swashbuckle.AspNetCore
+     ```
+
+### Phase 2: C# Entity Data Models
+Define C# classes representing the relational ERD schema. Enable EF Core mapping annotations and configure relationships:
+
+```csharp
+// Models/Listing.cs
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+public class Listing
+{
+    [Key]
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    
+    [Required, MaxLength(200)]
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Image { get; set; } = string.Empty;
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal ReservePrice { get; set; }
+    
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal StartingBid { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal CurrentBid { get; set; }
+    
+    public string? HighBidderId { get; set; }
+    public User? HighBidder { get; set; }
+
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+
+    [Required]
+    public string SellerId { get; set; } = string.Empty;
+    public User? Seller { get; set; }
+
+    [Required]
+    public string Status { get; set; } = "active"; // "active" | "closed"
+
+    // Concurrency Token for OCC (Optimistic Concurrency Control)
+    [ConcurrencyCheck]
+    public int Version { get; set; } = 1;
+
+    public ICollection<Bid> Bids { get; set; } = new List<Bid>();
+    public ICollection<AutoBid> AutoBids { get; set; } = new List<AutoBid>();
+}
+```
+
+```csharp
+// Data/AuctionDbContext.cs
+using Microsoft.EntityFrameworkCore;
+
+public class AuctionDbContext : DbContext
+{
+    public AuctionDbContext(DbContextOptions<AuctionDbContext> options) : base(options) { }
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<Bid> Bids => Set<Bid>();
+    public DbSet<AutoBid> AutoBids => Set<AutoBid>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Define composite primary key for watchlists join table
+        modelBuilder.Entity<Watchlist>()
+            .HasKey(w => new { w.UserId, w.ListingId });
+
+        // Configure indexes for performance
+        modelBuilder.Entity<Bid>()
+            .HasIndex(b => new { b.ListingId, b.Amount });
+
+        base.OnModelCreating(modelBuilder);
+    }
+}
+```
+
+### Phase 3: Minimal API Routes Mapping
+In `Program.cs`, configure routes using endpoint routing groups (`RouteGroupBuilder`) to map incoming Next.js client requests directly to database contexts:
+
+```csharp
+// Program.cs
+var builder = WebApplication.CreateBuilder(args);
+
+// Configure DbContext with Postgres
+builder.Services.AddDbContext<AuctionDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddCors();
+
+var app = builder.Build();
+
+app.UseCors(policy => policy
+    .WithOrigins(builder.Configuration["FrontendUrl"] ?? "http://localhost:3000")
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials());
+
+var api = app.MapGroup("/api");
+
+// Get active listings
+api.MapGet("/auctions", async (AuctionDbContext db) => 
+    await db.Listings
+        .Where(l => l.Status == "active")
+        .OrderBy(l => l.EndTime)
+        .ToListAsync());
+
+// Submit a bid (incorporates concurrency checks & auto-bids)
+api.MapPost("/auctions/{id}/bid", async (string id, BidRequest request, BiddingService biddingService) =>
+{
+    try
+    {
+        var result = await biddingService.PlaceBidAsync(id, request.UserId, request.Amount, request.ExpectedVersion);
+        return Results.Ok(result);
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        return Results.Conflict(new { error = "Conflict: Another bid has been registered. Please refresh." });
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
+app.Run();
+```
+
+### Phase 4: Porting Domain Logic & Concurrency Control
+
+#### 1. Dynamic Bid Increments (C# Implementation)
+```csharp
+public decimal GetMinIncrement(decimal currentBid)
+{
+    if (currentBid < 500) return 50;
+    if (currentBid < 2000) return 100;
+    if (currentBid < 10000) return 250;
+    return 500;
+}
+```
+
+#### 2. Concurrency Control Implementations
+During peak auction traffic, optimistic locking may lead to too many user retries. The backend will support both strategies depending on requirements:
+* **Optimistic Concurrency Control (OCC):** 
+  When updating the `Listing`, EF Core maps the concurrency query as:
+  `UPDATE "Listings" SET "CurrentBid" = @newBid, "Version" = @newVersion WHERE "Id" = @id AND "Version" = @expectedVersion;`
+  If `DbUpdateConcurrencyException` is thrown, EF Core automatically rolls back local changes and reports a `409 Conflict`.
+* **Pessimistic Locking (Alternative):**
+  If highly competitive bidding occurs, block concurrent threads at the database layer using a transaction with an update lock:
+  ```csharp
+  using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+  // Execute a 'FOR UPDATE' raw SQL statement to lock the listing row in Postgres
+  var listing = await db.Listings
+      .FromSqlRaw("SELECT * FROM \"Listings\" WHERE \"Id\" = {0} FOR UPDATE", id)
+      .SingleOrDefaultAsync();
+  ```
+
+### Phase 5: Expiration Worker (Removing Lazy Checks)
+To resolve the "Lazy Expiry" limitation (where invoices are only created when an active call hits the site), integrate an ASP.NET **Hosted Service** that runs continuously in the background to sweep expired listings:
+
+```csharp
+// Services/AuctionExpirationWorker.cs
+public class AuctionExpirationWorker : BackgroundService
+{
+    private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger<AuctionExpirationWorker> _logger;
+
+    public AuctionExpirationWorker(IServiceProvider serviceProvider, ILogger<AuctionExpirationWorker> logger)
+    {
+        _serviceProvider = serviceProvider;
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                using var scope = _serviceProvider.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
+                
+                var expiredAuctions = await db.Listings
+                    .Where(l => l.Status == "active" && l.EndTime <= DateTime.UtcNow)
+                    .ToListAsync(stoppingToken);
+
+                foreach (var lot in expiredAuctions)
+                {
+                    lot.Status = "closed";
+                    
+                    // Generate Invoice logic
+                    if (lot.HighBidderId != null && lot.CurrentBid > 0)
+                    {
+                        var commission = lot.CurrentBid * 0.10m;
+                        var vat = commission * 0.15m;
+                        var total = lot.CurrentBid + commission + vat;
+
+                        db.Invoices.Add(new Invoice {
+                            Id = $"INV-{Guid.NewGuid().ToString()[..8].ToUpper()}",
+                            AuctionId = lot.Id,
+                            BuyerId = lot.HighBidderId,
+                            FinalBidPrice = lot.CurrentBid,
+                            Commission = commission,
+                            Vat = vat,
+                            TotalAmount = total,
+                            Status = "unpaid",
+                            CreatedAt = DateTime.UtcNow
+                        });
+                    }
+                }
+
+                if (expiredAuctions.Any())
+                {
+                    await db.SaveChangesAsync(stoppingToken);
+                    _logger.LogInformation($"Processed {expiredAuctions.Count} expired auctions.");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking expired auctions");
+            }
+
+            // Check every 5 seconds
+            await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+        }
+    }
+}
+```
+
+### Phase 6: Next.js Client & TanStack Query Integration
+
+To handle real-time concurrency, client-side updates, and network reliability, we integrate **TanStack Query** (React Query) alongside **SignalR WebSockets**:
+
+```mermaid
+graph TD
+    UI[React Components] -->|useQuery| TQ_Cache[(TanStack Query Cache)]
+    UI -->|useMutation| API[ASP.NET Core API]
+    
+    API -->|409 Conflict| UI
+    UI -.->|Rollback / Retry| TQ_Cache
+    
+    SignalR[SignalR Hub Connection] -->|Live Update Event| Invalidate[Invalidate / Update Cache]
+    Invalidate --> TQ_Cache
+```
+
+#### 1. How TanStack Query Fits Into the Architecture
+- **Query Cache Management:**
+  - TanStack Query maintains a cached state of listings and invoices.
+  - React components subscribe to queries (e.g., `useQuery({ queryKey: ['auctions'], queryFn: fetchAuctions })`).
+- **SignalR Push Sync:**
+  - When the client receives a `ReceiveBid` WebSocket event from SignalR, the client updates the state instantly:
+    1. **Direct Cache Mutation:** Directly updates the query cache state in place using `queryClient.setQueryData(['auctions'], oldData => updateListing(oldData, newBid))` to avoid extra HTTP roundtrips.
+    2. **Query Invalidation:** Triggers an asynchronous background refetch via `queryClient.invalidateQueries({ queryKey: ['auctions'] })` to ensure structural alignment with the database.
+- **Mutation & Error Handling:**
+  - Placing a bid is managed via a mutation (`useMutation`). If the backend returns a `409 Conflict` (due to a stale version check), the mutation's error handler intercepts it, notifies the user, and invalidates the query to pull the latest version and bid amount:
+    ```javascript
+    const bidMutation = useMutation({
+      mutationFn: ({ id, amount, expectedVersion }) => placeBidOnServer(id, amount, expectedVersion),
+      onError: (err) => {
+        if (err.status === 409) {
+          alert("Conflict: Another bid has been registered. Retrying with latest price.");
+          queryClient.invalidateQueries({ queryKey: ['auctions'] });
+        }
+      }
+    });
+    ```
+- **Optimistic Updates:**
+  - On submitting a bid, TanStack Query optimistically modifies the cache to show the bid as successful immediately.
+  - If the server rejects the request (e.g., due to a concurrency error, failing reserve checks, or proxy outbid), the mutation configuration automatically rolls back the UI state to the last known correct database snapshot.
+

@@ -160,7 +160,7 @@ export function resetDatabase() {
       {
         id: "admin",
         name: "Platform Admin",
-        email: "admin@deals4africa.co.za",
+        email: "admin@auctionsystem.co.za",
         role: "admin"
       }
     ],
