@@ -13,6 +13,7 @@ public class AuctionDbContext : DbContext
     public DbSet<AutoBid> AutoBids => Set<AutoBid>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<Watchlist> Watchlists => Set<Watchlist>();
+    public DbSet<CommissionRateHistory> CommissionRateHistories => Set<CommissionRateHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,6 +79,12 @@ public class AuctionDbContext : DbContext
             .HasOne(i => i.Buyer)
             .WithMany()
             .HasForeignKey(i => i.BuyerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Invoice>()
+            .HasOne(i => i.Seller)
+            .WithMany()
+            .HasForeignKey(i => i.SellerId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

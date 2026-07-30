@@ -87,12 +87,12 @@ export function AuctionProvider({ children }) {
       }
     });
 
-    // Listen for auction close events (generates invoice)
+    // Listen for auction close events (generates invoice & payout)
     connection.on('AuctionClosed', (data) => {
       queryClient.invalidateQueries({ queryKey: ['auctions'] });
       queryClient.invalidateQueries({ queryKey: ['auctions', data.auctionId] });
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
-
+  
       queryClient.setQueryData(['auctions'], (old) => {
         if (!old) return old;
         return {
@@ -108,17 +108,29 @@ export function AuctionProvider({ children }) {
           })
         };
       });
-
-      if (data.invoice) {
+  
+      if (data.invoice || data.sellerPayout) {
         queryClient.setQueryData(['invoices'], (old) => {
           const oldInvoices = old?.invoices || [];
-          if (oldInvoices.some(inv => inv.id === data.invoice.id)) return old;
+          let updated = [...oldInvoices];
+          if (data.invoice && !updated.some(inv => inv.id === data.invoice.id)) {
+            updated.push(data.invoice);
+          }
+          if (data.sellerPayout && !updated.some(inv => inv.id === data.sellerPayout.id)) {
+            updated.push(data.sellerPayout);
+          }
           return {
             ...old,
-            invoices: [...oldInvoices, data.invoice]
+            invoices: updated
           };
         });
       }
+    });
+
+    // Listen for live invoice paid updates
+    connection.on('InvoicePaid', (data) => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
     });
 
     connection.start()

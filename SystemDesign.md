@@ -57,6 +57,8 @@ classDiagram
         +String email
         +String role ("buyer" | "seller" | "admin")
         +String idNumber
+        +Boolean isBuyer
+        +Boolean isSeller
     }
     class Listing {
         +String id
@@ -93,17 +95,33 @@ classDiagram
         +String buyerId
         +String buyerName
         +String sellerId
+        +String sellerName
+        +String invoiceType ("buyer_invoice" | "seller_payout")
+        +Number appliedBuyerRate
+        +Number appliedSellerRate
+        +Number appliedVatRate
         +Number finalBidPrice
         +Number commission
         +Number vat
         +Number totalAmount
-        +String status ("unpaid" | "paid")
+        +String status ("unpaid" | "paid" | "pending_buyer_payment" | "settled")
         +String createdAt
+        +String paidAt
+    }
+    class CommissionRateHistory {
+        +String id
+        +Number buyerPremiumRate
+        +Number sellerCommissionRate
+        +Number vatRate
+        +String effectiveFrom
+        +String createdByAdminId
+        +String note
     }
 
     Database --> User : contains
     Database --> Listing : contains
     Database --> Invoice : contains
+    Database --> CommissionRateHistory : contains
     Listing --> Bid : nested array
     Listing --> AutoBid : nested array
 ```
@@ -120,6 +138,8 @@ erDiagram
         string Email
         string Role
         string IdNumber
+        boolean IsBuyer
+        boolean IsSeller
     }
     LISTINGS {
         string Id PK
@@ -155,12 +175,27 @@ erDiagram
         string Id PK
         string AuctionId FK
         string BuyerId FK
+        string SellerId FK
+        string InvoiceType
+        decimal AppliedBuyerRate
+        decimal AppliedSellerRate
+        decimal AppliedVatRate
         decimal FinalBidPrice
         decimal Commission
         decimal Vat
         decimal TotalAmount
         string Status
         datetime CreatedAt
+        datetime PaidAt
+    }
+    COMMISSION_RATE_HISTORIES {
+        string Id PK
+        decimal BuyerPremiumRate
+        decimal SellerCommissionRate
+        decimal VatRate
+        datetime EffectiveFrom
+        string CreatedByAdminId
+        string Note
     }
     WATCHLISTS {
         string UserId PK, FK
@@ -171,8 +206,10 @@ erDiagram
     USERS ||--o{ LISTINGS : "high bidder of"
     USERS ||--o{ BIDS : "places"
     USERS ||--o{ AUTOBIDS : "sets"
-    USERS ||--o{ INVOICES : "receives"
+    USERS ||--o{ INVOICES : "buyer in"
+    USERS ||--o{ INVOICES : "seller in"
     USERS ||--o{ WATCHLISTS : "has"
+    USERS ||--o{ COMMISSION_RATE_HISTORIES : "creates"
     
     LISTINGS ||--o{ BIDS : "has"
     LISTINGS ||--o{ AUTOBIDS : "has"

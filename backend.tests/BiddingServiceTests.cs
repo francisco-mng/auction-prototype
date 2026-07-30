@@ -235,4 +235,54 @@ public class BiddingServiceTests : IDisposable
             await _service.PlaceBidAsync("lot-concurrency", "buyer_2", 1100, client2Version);
         });
     }
+
+    [Fact]
+    public async Task PlaceBidAsync_ShouldThrowException_WhenSellerBidsOnOwnLot()
+    {
+        var lot = new Listing
+        {
+            Id = "lot-self-bid-1",
+            Title = "Self Bid Test Lot",
+            StartingBid = 1000,
+            CurrentBid = 0,
+            StartTime = DateTime.UtcNow.AddMinutes(-10),
+            EndTime = DateTime.UtcNow.AddMinutes(10),
+            SellerId = "seller_1",
+            Status = "active"
+        };
+        _db.Listings.Add(lot);
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await _service.PlaceBidAsync("lot-self-bid-1", "seller_1", 1000);
+        });
+
+        Assert.Equal("Sellers cannot bid on their own items", ex.Message);
+    }
+
+    [Fact]
+    public async Task SetupAutoBidAsync_ShouldThrowException_WhenSellerSetsAutoBidOnOwnLot()
+    {
+        var lot = new Listing
+        {
+            Id = "lot-self-bid-2",
+            Title = "Self Auto Bid Test Lot",
+            StartingBid = 1000,
+            CurrentBid = 0,
+            StartTime = DateTime.UtcNow.AddMinutes(-10),
+            EndTime = DateTime.UtcNow.AddMinutes(10),
+            SellerId = "seller_1",
+            Status = "active"
+        };
+        _db.Listings.Add(lot);
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await _service.SetupAutoBidAsync("lot-self-bid-2", "seller_1", 2000);
+        });
+
+        Assert.Equal("Sellers cannot bid on their own items", ex.Message);
+    }
 }

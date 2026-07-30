@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
+import InvoicePDFModal from '@/components/InvoicePDFModal';
+import AdminCommissionRatesModal from '@/components/AdminCommissionRatesModal';
 
 export default function Dashboard() {
   const { 
@@ -19,6 +21,8 @@ export default function Dashboard() {
 
   // Determine starting tab based on user role
   const [activeTab, setActiveTab] = useState('buyer');
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [showAdminRates, setShowAdminRates] = useState(false);
 
   useEffect(() => {
     if (currentUser) {
@@ -261,7 +265,7 @@ export default function Dashboard() {
               <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 📄 Outstanding invoices & Receipts
               </h2>
-              {invoices.filter(inv => inv.buyerId === currentUser?.id).length === 0 ? (
+              {invoices.filter(inv => inv.buyerId === currentUser?.id && inv.invoiceType === 'buyer_invoice').length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>You have no invoices. Complete and win auctions to generate invoices.</p>
               ) : (
                 <div style={{ overflowX: 'auto' }}>
@@ -271,20 +275,20 @@ export default function Dashboard() {
                         <th>Invoice ID</th>
                         <th>Description / Lot</th>
                         <th>Bid Price</th>
-                        <th>Commission (10%) + VAT</th>
+                        <th>Premium + VAT</th>
                         <th>Total Due</th>
                         <th>Payment Status</th>
                         <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {invoices.filter(inv => inv.buyerId === currentUser?.id).map((inv) => (
+                      {invoices.filter(inv => inv.buyerId === currentUser?.id && inv.invoiceType === 'buyer_invoice').map((inv) => (
                         <tr key={inv.id}>
                           <td><code>{inv.id}</code></td>
                           <td>{inv.auctionTitle}</td>
                           <td>R {inv.finalBidPrice.toLocaleString()}</td>
                           <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                            R {inv.commission.toLocaleString()} + R {inv.vat.toLocaleString()}
+                            R {inv.commission.toLocaleString()} ({(inv.appliedBuyerRate * 100).toFixed(1)}%) + R {inv.vat.toLocaleString()} ({(inv.appliedVatRate * 100).toFixed(1)}%)
                           </td>
                           <td style={{ fontWeight: '700', color: 'var(--accent-gold)' }}>R {inv.totalAmount.toLocaleString()}</td>
                           <td>
@@ -293,18 +297,26 @@ export default function Dashboard() {
                             </span>
                           </td>
                           <td>
-                            {inv.status === 'unpaid' ? (
-                              <button 
-                                onClick={() => handleInvoicePayment(inv.id)}
-                                className="btn btn-primary btn-sm"
+                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                              {inv.status === 'unpaid' ? (
+                                <button 
+                                  onClick={() => handleInvoicePayment(inv.id)}
+                                  className="btn btn-primary btn-sm"
+                                >
+                                  Pay Now (EFT Mock)
+                                </button>
+                              ) : (
+                                <div style={{ fontSize: '0.8rem', color: 'var(--accent-green)' }}>
+                                  🧾 Paid
+                                </div>
+                              )}
+                              <button
+                                onClick={() => setSelectedInvoice(inv)}
+                                className="btn btn-secondary btn-sm"
                               >
-                                Pay Now (EFT Mock)
+                                📄 View PDF
                               </button>
-                            ) : (
-                              <div style={{ fontSize: '0.8rem', color: 'var(--accent-green)' }}>
-                                🧾 Receipt Issued
-                              </div>
-                            )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -450,63 +462,115 @@ export default function Dashboard() {
               </form>
             </div>
 
-            {/* My Listed Items */}
-            <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>📦 Your Listed Lots</h2>
-              
-              {sellerListings.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)' }}>You have not listed any items for sale yet.</p>
-              ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <table className="custom-table">
-                    <thead>
-                      <tr>
-                        <th>Lot</th>
-                        <th>Starting</th>
-                        <th>High Bid</th>
-                        <th>Reserve Met</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sellerListings.map(lot => {
-                        const hasBids = lot.currentBid > 0;
-                        const reserveMet = lot.currentBid >= lot.reservePrice;
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+              {/* My Listed Items */}
+              <div className="glass-panel" style={{ padding: '1.5rem' }}>
+                <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>📦 Your Listed Lots</h2>
+                
+                {sellerListings.length === 0 ? (
+                  <p style={{ color: 'var(--text-muted)' }}>You have not listed any items for sale yet.</p>
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table className="custom-table">
+                      <thead>
+                        <tr>
+                          <th>Lot</th>
+                          <th>Starting</th>
+                          <th>High Bid</th>
+                          <th>Reserve Met</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sellerListings.map(lot => {
+                          const hasBids = lot.currentBid > 0;
+                          const reserveMet = lot.currentBid >= lot.reservePrice;
 
-                        return (
-                          <tr key={lot.id}>
-                            <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
-                            <td>R {lot.startingBid.toLocaleString()}</td>
-                            <td style={{ fontWeight: '700' }}>
-                              {hasBids ? `R ${lot.currentBid.toLocaleString()}` : 'No Bids'}
-                            </td>
-                            <td>
-                              {hasBids ? (
-                                reserveMet ? (
-                                  <span style={{ color: 'var(--accent-green)', fontWeight: 'bold' }}>✓ Yes</span>
+                          return (
+                            <tr key={lot.id}>
+                              <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
+                              <td>R {lot.startingBid.toLocaleString()}</td>
+                              <td style={{ fontWeight: '700' }}>
+                                {hasBids ? `R ${lot.currentBid.toLocaleString()}` : 'No Bids'}
+                              </td>
+                              <td>
+                                {hasBids ? (
+                                  reserveMet ? (
+                                    <span style={{ color: 'var(--accent-green)', fontWeight: 'bold' }}>✓ Yes</span>
+                                  ) : (
+                                    <span style={{ color: 'var(--accent-rose)', fontWeight: 'bold' }}>✗ No (R {lot.reservePrice.toLocaleString()})</span>
+                                  )
                                 ) : (
-                                  <span style={{ color: 'var(--accent-rose)', fontWeight: 'bold' }}>✗ No (R {lot.reservePrice.toLocaleString()})</span>
-                                )
-                              ) : (
-                                <span style={{ color: 'var(--text-muted)' }}>-</span>
-                              )}
+                                  <span style={{ color: 'var(--text-muted)' }}>-</span>
+                                )}
+                              </td>
+                              <td>
+                                <span className={lot.status === 'active' ? 'badge badge-live' : 'badge badge-closed'}>
+                                  {lot.status}
+                                </span>
+                              </td>
+                              <td>
+                                <Link href={`/auction/${lot.id}`} className="btn btn-secondary btn-sm">View Item</Link>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Payout Statements */}
+              <div className="glass-panel" style={{ padding: '1.5rem' }}>
+                <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>💵 Payout Statements & Remittances</h2>
+                {invoices.filter(inv => inv.sellerId === currentUser?.id && inv.invoiceType === 'seller_payout').length === 0 ? (
+                  <p style={{ color: 'var(--text-muted)' }}>No payout statements available. Sell listed lots to trigger payout generation.</p>
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table className="custom-table">
+                      <thead>
+                        <tr>
+                          <th>Payout ID</th>
+                          <th>Lot Description</th>
+                          <th>Hammer Price</th>
+                          <th>Seller Fee + VAT</th>
+                          <th>Net Payout</th>
+                          <th>Settlement Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {invoices.filter(inv => inv.sellerId === currentUser?.id && inv.invoiceType === 'seller_payout').map((inv) => (
+                          <tr key={inv.id}>
+                            <td><code>{inv.id}</code></td>
+                            <td>{inv.auctionTitle}</td>
+                            <td>R {inv.finalBidPrice.toLocaleString()}</td>
+                            <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                              -R {inv.commission.toLocaleString()} ({(inv.appliedSellerRate * 100).toFixed(1)}%) -R {inv.vat.toLocaleString()}
                             </td>
+                            <td style={{ fontWeight: '700', color: 'var(--accent-green)' }}>R {inv.totalAmount.toLocaleString()}</td>
                             <td>
-                              <span className={lot.status === 'active' ? 'badge badge-live' : 'badge badge-closed'}>
-                                {lot.status}
+                              <span className={inv.status === 'settled' ? 'badge badge-won' : 'badge badge-live'} style={{ textTransform: 'none' }}>
+                                {inv.status === 'settled' ? '✅ Settled & Transferred' : '⏳ Awaiting Buyer Payment'}
                               </span>
                             </td>
                             <td>
-                              <Link href={`/auction/${lot.id}`} className="btn btn-secondary btn-sm">View Item</Link>
+                              <button
+                                onClick={() => setSelectedInvoice(inv)}
+                                className="btn btn-secondary btn-sm"
+                              >
+                                📄 View PDF
+                              </button>
                             </td>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -514,6 +578,17 @@ export default function Dashboard() {
         {/* ADMIN TAB PANEL */}
         {activeTab === 'admin' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
+            {/* Manage Rates Button */}
+            <div style={{ display: 'flex', justifyContent: 'flex-start', margin: '0 0 1rem 0' }}>
+              <button 
+                onClick={() => setShowAdminRates(true)} 
+                className="btn btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                ⚙️ Manage Commission Rates & Audit Logs
+              </button>
+            </div>
+
             {/* Stat Cards Row */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem' }}>
               <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center' }}>
@@ -552,7 +627,7 @@ export default function Dashboard() {
 
             {/* Invoice Tracker Ledger */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>🛡️ Invoice ledger & Commission Auditor</h2>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>🛡️ Invoice Ledger & Commission Auditor</h2>
               {invoices.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>No invoices have been recorded yet.</p>
               ) : (
@@ -561,44 +636,67 @@ export default function Dashboard() {
                     <thead>
                       <tr>
                         <th>Invoice ID</th>
-                        <th>Winner (Buyer)</th>
+                        <th>Type</th>
+                        <th>Recipient</th>
                         <th>Auction Lot</th>
                         <th>Final Price</th>
-                        <th>Commission (10%)</th>
-                        <th>VAT (15%)</th>
-                        <th>Total Due</th>
+                        <th>Commission / Fee</th>
+                        <th>VAT</th>
+                        <th>Total / Net</th>
                         <th>Status</th>
-                        <th>Override</th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {invoices.map((inv) => (
-                        <tr key={inv.id}>
-                          <td><code>{inv.id}</code></td>
-                          <td>{inv.buyerName}</td>
-                          <td>{inv.auctionTitle}</td>
-                          <td>R {inv.finalBidPrice.toLocaleString()}</td>
-                          <td>R {inv.commission.toLocaleString()}</td>
-                          <td>R {inv.vat.toLocaleString()}</td>
-                          <td style={{ fontWeight: '700' }}>R {inv.totalAmount.toLocaleString()}</td>
-                          <td>
-                            <span className={inv.status === 'paid' ? 'badge badge-won' : 'badge badge-live'}>
-                              {inv.status}
-                            </span>
-                          </td>
-                          <td>
-                            {inv.status === 'unpaid' && (
-                              <button 
-                                onClick={() => handleInvoicePayment(inv.id)}
-                                className="btn btn-secondary btn-sm"
-                                style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
-                              >
-                                Mark Paid
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                      {invoices.map((inv) => {
+                        const isBuyer = inv.invoiceType === 'buyer_invoice';
+                        return (
+                          <tr key={inv.id}>
+                            <td><code>{inv.id}</code></td>
+                            <td>
+                              <span className={`badge ${isBuyer ? 'badge-won' : 'badge-active'}`} style={{ fontSize: '0.7rem' }}>
+                                {isBuyer ? 'Buyer' : 'Seller'}
+                              </span>
+                            </td>
+                            <td>{isBuyer ? inv.buyerName : inv.sellerName}</td>
+                            <td>{inv.auctionTitle}</td>
+                            <td>R {inv.finalBidPrice.toLocaleString()}</td>
+                            <td>
+                              R {inv.commission.toLocaleString()} 
+                              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '0.25rem' }}>
+                                ({( (isBuyer ? inv.appliedBuyerRate : inv.appliedSellerRate) * 100).toFixed(1)}%)
+                              </span>
+                            </td>
+                            <td>R {inv.vat.toLocaleString()}</td>
+                            <td style={{ fontWeight: '700', color: isBuyer ? 'var(--accent-gold)' : 'var(--accent-green)' }}>R {inv.totalAmount.toLocaleString()}</td>
+                            <td>
+                              <span className={(inv.status === 'paid' || inv.status === 'settled') ? 'badge badge-won' : 'badge badge-live'} style={{ textTransform: 'none' }}>
+                                {inv.status}
+                              </span>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                {inv.status === 'unpaid' && isBuyer && (
+                                  <button 
+                                    onClick={() => handleInvoicePayment(inv.id)}
+                                    className="btn btn-primary btn-sm"
+                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
+                                  >
+                                    Mark Paid
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => setSelectedInvoice(inv)}
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
+                                >
+                                  PDF
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -625,6 +723,13 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {selectedInvoice && (
+        <InvoicePDFModal invoice={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
+      )}
+      {showAdminRates && (
+        <AdminCommissionRatesModal onClose={() => setShowAdminRates(false)} />
+      )}
     </div>
   );
 }

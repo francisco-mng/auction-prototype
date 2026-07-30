@@ -224,6 +224,9 @@ public class BiddingService
             if (amount < minRequiredBid)
                 throw new InvalidOperationException($"Minimum required bid is R{minRequiredBid:N2}");
 
+            if (lot.SellerId == userId)
+                throw new InvalidOperationException("Sellers cannot bid on their own items");
+
             if (lot.HighBidderId == userId)
                 throw new InvalidOperationException("You are already the highest bidder");
 
@@ -298,6 +301,9 @@ public class BiddingService
             var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null)
                 throw new InvalidOperationException("User not found");
+
+            if (lot.SellerId == userId)
+                throw new InvalidOperationException("Sellers cannot bid on their own items");
 
             var currentPrice = lot.CurrentBid > 0 ? lot.CurrentBid : lot.StartingBid;
             var minInc = GetMinIncrement(currentPrice);

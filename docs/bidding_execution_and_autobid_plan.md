@@ -92,6 +92,15 @@ Instead of a fixed increment, the minimum required bid increment scales dynamica
   ```
 - If another user's bid completed a millisecond earlier, `Version` in the DB will have already incremented. The SQL statement returns 0 rows updated, triggering a `DbUpdateConcurrencyException`. The transaction is rolled back cleanly.
 
+### 4. Self-Bidding Prevention
+- Sellers are strictly prohibited from bidding on their own listings.
+- When a bid request is received by the backend, the bidding engine performs a validation check:
+  ```csharp
+  if (lot.SellerId == userId)
+      throw new InvalidOperationException("Sellers cannot bid on their own items");
+  ```
+- This check is applied to both manual bids and auto-bid setup requests. If the condition is met, an error response is returned to the client and no bid transaction is processed.
+
 ---
 
 ## Part 3: Architecture Plan for Automatic Multi-User Proxy Auto-Bidding

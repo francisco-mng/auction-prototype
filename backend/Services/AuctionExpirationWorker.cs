@@ -45,36 +45,74 @@ public class AuctionExpirationWorker : BackgroundService
                     _logger.LogInformation($"Closing expired lot: {lot.Id} ({lot.Title})");
 
                     Invoice? invoice = null;
+                    Invoice? sellerPayout = null;
 
                     // Generate invoice if there's a winning bidder and current bid > 0
                     if (!string.IsNullOrEmpty(lot.HighBidderId) && lot.CurrentBid > 0)
                     {
-                        var buyer = await db.Users.FirstOrDefaultAsync(u => u.Id == lot.HighBidderId, stoppingToken);
-                        var buyerName = buyer?.Name ?? "Unknown Bidder";
+                        // Fetch active rates
+                        var activeRates = await db.CommissionRateHistories
+                            .OrderByDescending(r => r.EffectiveFrom)
+                            .FirstOrDefaultAsync(stoppingToken);
+
+                        var buyerRate = activeRates?.BuyerPremiumRate ?? 0.10m;
+                        var sellerRate = activeRates?.SellerCommissionRate ?? 0.08m;
+                        var vatRate = activeRates?.VatRate ?? 0.15m;
 
                         var finalBidPrice = lot.CurrentBid;
-                        var commission = Math.Round(finalBidPrice * 0.10m, 2); // 10% Commission
-                        var vat = Math.Round(commission * 0.15m, 2);          // 15% VAT on commission
-                        var totalAmount = Math.Round(finalBidPrice + commission + vat, 2);
+                        
+                        // Calculations
+                        var buyerPremium = Math.Round(finalBidPrice * buyerRate, 2);
+                        var buyerVat = Math.Round(buyerPremium * vatRate, 2);
+                        var buyerTotal = Math.Round(finalBidPrice + buyerPremium + buyerVat, 2);
+
+                        var sellerFee = Math.Round(finalBidPrice * sellerRate, 2);
+                        var sellerVat = Math.Round(sellerFee * vatRate, 2);
+                        var sellerTotal = Math.Round(finalBidPrice - sellerFee - sellerVat, 2);
 
                         var invoiceCount = await db.Invoices.CountAsync(stoppingToken);
-                        var invoiceId = $"INV-{1000 + invoiceCount + 1}";
+                        var buyerInvoiceId = $"INV-{1000 + invoiceCount + 1}";
+                        var sellerPayoutId = $"PAY-{1000 + invoiceCount + 2}";
 
                         invoice = new Invoice
                         {
-                            Id = invoiceId,
+                            Id = buyerInvoiceId,
                             AuctionId = lot.Id,
                             BuyerId = lot.HighBidderId,
+                            SellerId = lot.SellerId,
+                            InvoiceType = "buyer_invoice",
+                            AppliedBuyerRate = buyerRate,
+                            AppliedSellerRate = sellerRate,
+                            AppliedVatRate = vatRate,
                             FinalBidPrice = finalBidPrice,
-                            Commission = commission,
-                            Vat = vat,
-                            TotalAmount = totalAmount,
+                            Commission = buyerPremium,
+                            Vat = buyerVat,
+                            TotalAmount = buyerTotal,
                             Status = "unpaid",
                             CreatedAt = DateTime.UtcNow
                         };
 
+                        sellerPayout = new Invoice
+                        {
+                            Id = sellerPayoutId,
+                            AuctionId = lot.Id,
+                            BuyerId = lot.HighBidderId,
+                            SellerId = lot.SellerId,
+                            InvoiceType = "seller_payout",
+                            AppliedBuyerRate = buyerRate,
+                            AppliedSellerRate = sellerRate,
+                            AppliedVatRate = vatRate,
+                            FinalBidPrice = finalBidPrice,
+                            Commission = sellerFee,
+                            Vat = sellerVat,
+                            TotalAmount = sellerTotal,
+                            Status = "pending_buyer_payment",
+                            CreatedAt = DateTime.UtcNow
+                        };
+
                         db.Invoices.Add(invoice);
-                        _logger.LogInformation($"Generated invoice {invoiceId} for buyer {lot.HighBidderId}");
+                        db.Invoices.Add(sellerPayout);
+                        _logger.LogInformation($"Generated buyer invoice {buyerInvoiceId} and seller payout {sellerPayoutId} for lot {lot.Id}");
                     }
 
                     // Save state changes
@@ -90,12 +128,34 @@ public class AuctionExpirationWorker : BackgroundService
                             id = invoice.Id,
                             auctionId = invoice.AuctionId,
                             buyerId = invoice.BuyerId,
+                            sellerId = invoice.SellerId,
+                            invoiceType = invoice.InvoiceType,
+                            appliedBuyerRate = invoice.AppliedBuyerRate,
+                            appliedSellerRate = invoice.AppliedSellerRate,
+                            appliedVatRate = invoice.AppliedVatRate,
                             finalBidPrice = invoice.FinalBidPrice,
                             commission = invoice.Commission,
                             vat = invoice.Vat,
                             totalAmount = invoice.TotalAmount,
                             status = invoice.Status,
                             createdAt = invoice.CreatedAt
+                        } : null,
+                        sellerPayout = sellerPayout != null ? new
+                        {
+                            id = sellerPayout.Id,
+                            auctionId = sellerPayout.AuctionId,
+                            buyerId = sellerPayout.BuyerId,
+                            sellerId = sellerPayout.SellerId,
+                            invoiceType = sellerPayout.InvoiceType,
+                            appliedBuyerRate = sellerPayout.AppliedBuyerRate,
+                            appliedSellerRate = sellerPayout.AppliedSellerRate,
+                            appliedVatRate = sellerPayout.AppliedVatRate,
+                            finalBidPrice = sellerPayout.FinalBidPrice,
+                            commission = sellerPayout.Commission,
+                            vat = sellerPayout.Vat,
+                            totalAmount = sellerPayout.TotalAmount,
+                            status = sellerPayout.Status,
+                            createdAt = sellerPayout.CreatedAt
                         } : null
                     }, cancellationToken: stoppingToken);
                 }

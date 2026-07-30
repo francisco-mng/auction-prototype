@@ -306,7 +306,7 @@ api.MapPost("/auctions/{id}/watch", async (string id, AuctionDbContext db) =>
     }
 });
 
-// 5. GET /api/invoices - Get invoices for the current user (role dependent)
+// 5. GET /api/invoices - Get invoices/payouts for the current user (supporting dual views and snapshot rates)
 api.MapGet("/invoices", async (AuctionDbContext db) =>
 {
     try
@@ -324,18 +324,12 @@ api.MapGet("/invoices", async (AuctionDbContext db) =>
         {
             userInvoices = await db.Invoices.Include(i => i.Auction).ToListAsync();
         }
-        else if (user.Role == "seller")
-        {
-            userInvoices = await db.Invoices
-                .Include(i => i.Auction)
-                .Where(i => i.Auction != null && i.Auction.SellerId == currentUser)
-                .ToListAsync();
-        }
         else
         {
+            // Non-exclusive: see buyer invoices where they are the buyer OR seller payouts where they are the seller
             userInvoices = await db.Invoices
                 .Include(i => i.Auction)
-                .Where(i => i.BuyerId == currentUser)
+                .Where(i => i.BuyerId == currentUser || i.SellerId == currentUser)
                 .ToListAsync();
         }
 
@@ -346,13 +340,19 @@ api.MapGet("/invoices", async (AuctionDbContext db) =>
             auctionTitle = i.Auction?.Title ?? "Unknown Auction",
             buyerId = i.BuyerId,
             buyerName = db.Users.FirstOrDefault(u => u.Id == i.BuyerId)?.Name ?? "Unknown Buyer",
-            sellerId = i.Auction?.SellerId ?? "",
+            sellerId = i.SellerId ?? i.Auction?.SellerId ?? "",
+            sellerName = db.Users.FirstOrDefault(u => u.Id == (i.SellerId ?? i.Auction!.SellerId))?.Name ?? "Unknown Seller",
+            invoiceType = i.InvoiceType,
+            appliedBuyerRate = i.AppliedBuyerRate,
+            appliedSellerRate = i.AppliedSellerRate,
+            appliedVatRate = i.AppliedVatRate,
             finalBidPrice = i.FinalBidPrice,
             commission = i.Commission,
             vat = i.Vat,
             totalAmount = i.TotalAmount,
             status = i.Status,
-            createdAt = i.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+            createdAt = i.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+            paidAt = i.PaidAt?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
         }).ToList();
 
         return Results.Ok(new { invoices = formattedInvoices });
@@ -363,8 +363,8 @@ api.MapGet("/invoices", async (AuctionDbContext db) =>
     }
 });
 
-// 6. POST /api/invoices - Pay an invoice
-api.MapPost("/invoices", async (PayInvoiceRequest request, AuctionDbContext db) =>
+// 6. POST /api/invoices - Pay a buyer invoice & automatically settle the corresponding seller payout
+api.MapPost("/invoices", async (PayInvoiceRequest request, AuctionDbContext db, IHubContext<AuctionHub> hubContext) =>
 {
     if (string.IsNullOrEmpty(request.InvoiceId))
     {
@@ -386,7 +386,31 @@ api.MapPost("/invoices", async (PayInvoiceRequest request, AuctionDbContext db) 
     }
 
     invoice.Status = "paid";
+    invoice.PaidAt = DateTime.UtcNow;
+
+    // Automatic payout settlement upon invoice payment
+    Invoice? linkedPayout = null;
+    if (invoice.InvoiceType == "buyer_invoice")
+    {
+        linkedPayout = await db.Invoices.FirstOrDefaultAsync(i => i.AuctionId == invoice.AuctionId && i.InvoiceType == "seller_payout");
+        if (linkedPayout != null)
+        {
+            linkedPayout.Status = "settled";
+            linkedPayout.PaidAt = DateTime.UtcNow;
+        }
+    }
+
     await db.SaveChangesAsync();
+
+    // Broadcast SignalR updates
+    await hubContext.Clients.All.SendAsync("InvoicePaid", new
+    {
+        invoiceId = invoice.Id,
+        status = invoice.Status,
+        paidAt = invoice.PaidAt?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+        linkedPayoutId = linkedPayout?.Id,
+        linkedPayoutStatus = linkedPayout?.Status
+    });
 
     return Results.Ok(new
     {
@@ -401,9 +425,51 @@ api.MapPost("/invoices", async (PayInvoiceRequest request, AuctionDbContext db) 
             vat = invoice.Vat,
             totalAmount = invoice.TotalAmount,
             status = invoice.Status,
-            createdAt = invoice.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+            createdAt = invoice.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+            paidAt = invoice.PaidAt?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
         }
     });
+});
+
+// 6b. GET /api/admin/commission-rates - Get historical audit trail of commission rates
+api.MapGet("/admin/commission-rates", async (AuctionDbContext db) =>
+{
+    var rates = await db.CommissionRateHistories
+        .OrderByDescending(r => r.EffectiveFrom)
+        .ToListAsync();
+    return Results.Ok(new { rates });
+});
+
+// 6c. POST /api/admin/commission-rates - Modify global commission rates and record in history
+api.MapPost("/admin/commission-rates", async (UpdateCommissionRatesRequest request, AuctionDbContext db) =>
+{
+    var currentUser = LiveConfig.CurrentUserId;
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Id == currentUser);
+
+    if (user == null || user.Role != "admin")
+    {
+        return Results.Json(new { error = "Unauthorized: Only administrators can update commission rates" }, statusCode: 403);
+    }
+
+    if (request.BuyerPremiumRate < 0 || request.SellerCommissionRate < 0 || request.VatRate < 0)
+    {
+        return Results.BadRequest(new { error = "Rates cannot be negative" });
+    }
+
+    var newHistoryRecord = new CommissionRateHistory
+    {
+        BuyerPremiumRate = request.BuyerPremiumRate,
+        SellerCommissionRate = request.SellerCommissionRate,
+        VatRate = request.VatRate,
+        Note = string.IsNullOrEmpty(request.Note) ? "Updated by administrator" : request.Note,
+        CreatedByAdminId = currentUser,
+        EffectiveFrom = DateTime.UtcNow
+    };
+
+    db.CommissionRateHistories.Add(newHistoryRecord);
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new { success = true, currentRate = newHistoryRecord });
 });
 
 // 7. GET /api/users - Get all simulated users & current user switching details
@@ -518,12 +584,24 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
     await db.Database.EnsureDeletedAsync();
     await db.Database.EnsureCreatedAsync();
 
+    db.CommissionRateHistories.Add(new CommissionRateHistory
+    {
+        Id = "initial_config",
+        BuyerPremiumRate = 0.10m,
+        SellerCommissionRate = 0.08m,
+        VatRate = 0.15m,
+        EffectiveFrom = DateTime.UtcNow.AddDays(-30),
+        CreatedByAdminId = "admin",
+        Note = "Initial system rates"
+    });
+    await db.SaveChangesAsync();
+
     var users = new List<User>
     {
-        new User { Id = "buyer_1", Name = "John Doe (Buyer)", Email = "john@deals.co.za", Role = "buyer", IdNumber = "9001015012083" },
-        new User { Id = "buyer_2", Name = "Jane Smith (Buyer)", Email = "jane@deals.co.za", Role = "buyer", IdNumber = "9210155099081" },
-        new User { Id = "seller_1", Name = "Alice Vance (Seller)", Email = "alice@shop.co.za", Role = "seller" },
-        new User { Id = "admin", Name = "Platform Admin", Email = "admin@auctionsystem.co.za", Role = "admin" }
+        new User { Id = "buyer_1", Name = "John Doe (Buyer)", Email = "john@deals.co.za", Role = "buyer", IdNumber = "9001015012083", IsBuyer = true, IsSeller = true },
+        new User { Id = "buyer_2", Name = "Jane Smith (Buyer)", Email = "jane@deals.co.za", Role = "buyer", IdNumber = "9210155099081", IsBuyer = true, IsSeller = true },
+        new User { Id = "seller_1", Name = "Alice Vance (Seller)", Email = "alice@shop.co.za", Role = "seller", IsBuyer = true, IsSeller = true },
+        new User { Id = "admin", Name = "Platform Admin", Email = "admin@auctionsystem.co.za", Role = "admin", IsBuyer = true, IsSeller = true }
     };
     db.Users.AddRange(users);
     await db.SaveChangesAsync();
@@ -630,11 +708,38 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
         Id = "INV-1001",
         AuctionId = "lot-104",
         BuyerId = "buyer_1",
+        SellerId = "seller_1",
+        InvoiceType = "buyer_invoice",
+        AppliedBuyerRate = 0.10m,
+        AppliedSellerRate = 0.08m,
+        AppliedVatRate = 0.15m,
         FinalBidPrice = finalBidPrice,
         Commission = commission,
         Vat = vat,
         TotalAmount = totalAmount,
         Status = "unpaid",
+        CreatedAt = DateTime.UtcNow.AddSeconds(-1)
+    });
+
+    var sellerFee = Math.Round(finalBidPrice * 0.08m, 2);
+    var sellerVat = Math.Round(sellerFee * 0.15m, 2);
+    var sellerTotal = Math.Round(finalBidPrice - sellerFee - sellerVat, 2);
+
+    db.Invoices.Add(new Invoice
+    {
+        Id = "PAY-1001",
+        AuctionId = "lot-104",
+        BuyerId = "buyer_1",
+        SellerId = "seller_1",
+        InvoiceType = "seller_payout",
+        AppliedBuyerRate = 0.10m,
+        AppliedSellerRate = 0.08m,
+        AppliedVatRate = 0.15m,
+        FinalBidPrice = finalBidPrice,
+        Commission = sellerFee,
+        Vat = sellerVat,
+        TotalAmount = sellerTotal,
+        Status = "pending_buyer_payment",
         CreatedAt = DateTime.UtcNow.AddSeconds(-1)
     });
 
@@ -672,3 +777,10 @@ public record BidRequest(
 public record PayInvoiceRequest(string InvoiceId);
 
 public record SwitchUserRequest(string UserId);
+
+public record UpdateCommissionRatesRequest(
+    decimal BuyerPremiumRate,
+    decimal SellerCommissionRate,
+    decimal VatRate,
+    string Note
+);
