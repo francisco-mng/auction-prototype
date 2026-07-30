@@ -149,6 +149,57 @@ public class BiddingServiceTests : IDisposable
         Assert.Equal("buyer_2", manualResult.HighBidder);
         Assert.Equal(1600, manualResult.CurrentBid);
         Assert.True(manualResult.WasOutbidByAuto);
+
+        // Verify both Buyer 1's manual bid (1500) AND Buyer 2's counter auto bid (1600) were recorded in history
+        var lotBids = await _db.Bids.Where(b => b.ListingId == "lot-3").OrderBy(b => b.Timestamp).ToListAsync();
+        Assert.Contains(lotBids, b => b.UserId == "buyer_1" && b.Amount == 1500 && !b.IsAutoBid);
+        Assert.Contains(lotBids, b => b.UserId == "buyer_2" && b.Amount == 1600 && b.IsAutoBid);
+    }
+
+    [Fact]
+    public async Task SetupAutoBidAsync_MultiUserProxyWar_ShouldAutomaticallyResolveToHighestMax()
+    {
+        var lot = new Listing
+        {
+            Id = "lot-proxy-war",
+            Title = "Proxy War Item",
+            StartingBid = 1000,
+            CurrentBid = 0,
+            StartTime = DateTime.UtcNow.AddMinutes(-10),
+            EndTime = DateTime.UtcNow.AddMinutes(10),
+            SellerId = "seller_1",
+            Status = "active"
+        };
+        _db.Listings.Add(lot);
+        await _db.SaveChangesAsync();
+
+        // Buyer 1 sets AutoBid Max R5,000
+        var res1 = await _service.SetupAutoBidAsync("lot-proxy-war", "buyer_1", 5000);
+        Assert.True(res1.Success);
+        Assert.Equal("buyer_1", res1.HighBidder);
+        Assert.Equal(1000, res1.CurrentBid);
+
+        // Buyer 2 sets AutoBid Max R7,000
+        var res2 = await _service.SetupAutoBidAsync("lot-proxy-war", "buyer_2", 7000);
+        Assert.True(res2.Success);
+
+        // Proxy battle should automatically resolve:
+        // Buyer 1 bids up to max 5000. Buyer 2 counters at 5000 + 250 (increment on 5000) = 5250.
+        Assert.Equal("buyer_2", res2.HighBidder);
+        Assert.Equal(5250, res2.CurrentBid);
+
+        var updatedLot = await _db.Listings
+            .Include(l => l.Bids)
+            .Include(l => l.AutoBids)
+            .FirstAsync(l => l.Id == "lot-proxy-war");
+
+        // Buyer 1's beaten auto-bid should be removed
+        Assert.Single(updatedLot.AutoBids);
+        Assert.Equal("buyer_2", updatedLot.AutoBids.First().UserId);
+
+        // Bids history should capture both Buyer 1's max (5000) and Buyer 2's winning bid (5250)
+        Assert.Contains(updatedLot.Bids, b => b.UserId == "buyer_1" && b.Amount == 5000);
+        Assert.Contains(updatedLot.Bids, b => b.UserId == "buyer_2" && b.Amount == 5250);
     }
 
     [Fact]

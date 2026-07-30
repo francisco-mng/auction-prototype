@@ -1,6 +1,6 @@
 # Bidding Execution Flow & Automatic Proxy Auto-Bid Plan
 
-This document details the exact execution flow of the Deals4Africa / Auction System bidding engine, including optimistic concurrency control, sniper protection, and real-time WebSocket pushes via SignalR. It also presents a technical architecture plan to make multi-user proxy auto-bidding resolve automatically and instantly up to the winning limit.
+This document details the exact execution flow of the Auction System bidding engine, including optimistic concurrency control, sniper protection, and real-time WebSocket pushes via SignalR. It also presents a technical architecture plan to make multi-user proxy auto-bidding resolve automatically and instantly up to the winning limit.
 
 ---
 

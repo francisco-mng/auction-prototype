@@ -662,3 +662,5 @@ graph TD
   - On submitting a bid, TanStack Query optimistically modifies the cache to show the bid as successful immediately.
   - If the server rejects the request (e.g., due to a concurrency error, failing reserve checks, or proxy outbid), the mutation configuration automatically rolls back the UI state to the last known correct database snapshot.
 
+For detailed sequence diagrams, query key mappings, mutation blueprints (`onMutate`, `onError`, `onSettled`), and SignalR cache invalidation mechanics, see [tanstack_query_optimistic_updates_plan.md](file:///d:/antigravity/auction%20prototype/docs/tanstack_query_optimistic_updates_plan.md).
+

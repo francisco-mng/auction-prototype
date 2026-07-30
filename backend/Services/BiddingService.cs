@@ -30,9 +30,172 @@ public class BiddingService
         return 500;
     }
 
+    public async Task EvaluateAutoBidsAsync(Listing lot, DateTime now)
+    {
+        while (true)
+        {
+            var activeAutoBids = lot.AutoBids.ToList();
+            if (!activeAutoBids.Any()) break;
+
+            var otherAutoBids = activeAutoBids.Where(ab => ab.UserId != lot.HighBidderId).ToList();
+            if (!otherAutoBids.Any()) break;
+
+            var highestOtherAutoBid = otherAutoBids.OrderByDescending(ab => ab.MaxAmount).ThenBy(ab => ab.Id).First();
+            var currentHighBidderAutoBid = activeAutoBids.FirstOrDefault(ab => ab.UserId == lot.HighBidderId);
+
+            var currentPrice = lot.CurrentBid > 0 ? lot.CurrentBid : lot.StartingBid;
+            var minInc = GetMinIncrement(currentPrice);
+            var requiredBidToOutbid = lot.CurrentBid > 0 ? lot.CurrentBid + minInc : lot.StartingBid;
+
+            if (currentHighBidderAutoBid == null)
+            {
+                if (highestOtherAutoBid.MaxAmount >= requiredBidToOutbid)
+                {
+                    var counterBidAmount = Math.Min(requiredBidToOutbid, highestOtherAutoBid.MaxAmount);
+                    _db.Bids.Add(new Bid
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        ListingId = lot.Id,
+                        UserId = highestOtherAutoBid.UserId,
+                        Amount = counterBidAmount,
+                        Timestamp = now.AddMilliseconds(50),
+                        IsAutoBid = true
+                    });
+
+                    lot.CurrentBid = counterBidAmount;
+                    lot.HighBidderId = highestOtherAutoBid.UserId;
+                    lot.Version += 1;
+
+                    if (counterBidAmount >= highestOtherAutoBid.MaxAmount)
+                    {
+                        _db.AutoBids.Remove(highestOtherAutoBid);
+                        lot.AutoBids.Remove(highestOtherAutoBid);
+                    }
+                }
+                else if (highestOtherAutoBid.MaxAmount >= lot.CurrentBid)
+                {
+                    var counterBidAmount = highestOtherAutoBid.MaxAmount;
+                    if (counterBidAmount > lot.CurrentBid || (counterBidAmount == lot.CurrentBid && lot.HighBidderId != highestOtherAutoBid.UserId))
+                    {
+                        _db.Bids.Add(new Bid
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            ListingId = lot.Id,
+                            UserId = highestOtherAutoBid.UserId,
+                            Amount = counterBidAmount,
+                            Timestamp = now.AddMilliseconds(50),
+                            IsAutoBid = true
+                        });
+
+                        lot.CurrentBid = counterBidAmount;
+                        lot.HighBidderId = highestOtherAutoBid.UserId;
+                        lot.Version += 1;
+                    }
+
+                    _db.AutoBids.Remove(highestOtherAutoBid);
+                    lot.AutoBids.Remove(highestOtherAutoBid);
+                }
+                else
+                {
+                    _db.AutoBids.Remove(highestOtherAutoBid);
+                    lot.AutoBids.Remove(highestOtherAutoBid);
+                }
+            }
+            else
+            {
+                var topMaxUser = currentHighBidderAutoBid.MaxAmount >= highestOtherAutoBid.MaxAmount
+                    ? currentHighBidderAutoBid
+                    : highestOtherAutoBid;
+
+                var runnerUp = topMaxUser == currentHighBidderAutoBid
+                    ? highestOtherAutoBid
+                    : currentHighBidderAutoBid;
+
+                if (topMaxUser.MaxAmount == runnerUp.MaxAmount)
+                {
+                    var winningUser = currentHighBidderAutoBid;
+                    var losingUser = highestOtherAutoBid;
+
+                    if (lot.CurrentBid < winningUser.MaxAmount)
+                    {
+                        _db.Bids.Add(new Bid
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            ListingId = lot.Id,
+                            UserId = losingUser.UserId,
+                            Amount = losingUser.MaxAmount,
+                            Timestamp = now.AddMilliseconds(20),
+                            IsAutoBid = true
+                        });
+
+                        _db.Bids.Add(new Bid
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            ListingId = lot.Id,
+                            UserId = winningUser.UserId,
+                            Amount = winningUser.MaxAmount,
+                            Timestamp = now.AddMilliseconds(40),
+                            IsAutoBid = true
+                        });
+
+                        lot.CurrentBid = winningUser.MaxAmount;
+                        lot.HighBidderId = winningUser.UserId;
+                        lot.Version += 1;
+                    }
+
+                    _db.AutoBids.Remove(losingUser);
+                    _db.AutoBids.Remove(winningUser);
+                    lot.AutoBids.Remove(losingUser);
+                    lot.AutoBids.Remove(winningUser);
+                }
+                else
+                {
+                    var runnerUpMax = runnerUp.MaxAmount;
+                    var inc = GetMinIncrement(runnerUpMax);
+                    var winningPrice = Math.Min(runnerUpMax + inc, topMaxUser.MaxAmount);
+
+                    if (runnerUpMax > lot.CurrentBid)
+                    {
+                        _db.Bids.Add(new Bid
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            ListingId = lot.Id,
+                            UserId = runnerUp.UserId,
+                            Amount = runnerUpMax,
+                            Timestamp = now.AddMilliseconds(20),
+                            IsAutoBid = true
+                        });
+                    }
+
+                    _db.Bids.Add(new Bid
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        ListingId = lot.Id,
+                        UserId = topMaxUser.UserId,
+                        Amount = winningPrice,
+                        Timestamp = now.AddMilliseconds(40),
+                        IsAutoBid = true
+                    });
+
+                    lot.CurrentBid = winningPrice;
+                    lot.HighBidderId = topMaxUser.UserId;
+                    lot.Version += 1;
+
+                    _db.AutoBids.Remove(runnerUp);
+                    lot.AutoBids.Remove(runnerUp);
+
+                    if (winningPrice >= topMaxUser.MaxAmount)
+                    {
+                        _db.AutoBids.Remove(topMaxUser);
+                        lot.AutoBids.Remove(topMaxUser);
+                    }
+                }
+            }
+        }
+    }
+
     public async Task<BidResult> PlaceBidAsync(string auctionId, string userId, decimal amount, int? expectedVersion = null)
     {
-        // Execute inside a database transaction to ensure atomicity
         using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
@@ -47,7 +210,6 @@ public class BiddingService
             if (lot.Status != "active")
                 throw new InvalidOperationException("This auction has already closed");
 
-            // Perform check of concurrency version token if provided
             if (expectedVersion.HasValue && lot.Version != expectedVersion.Value)
                 throw new DbUpdateConcurrencyException("Another bid has been registered. Please refresh.");
 
@@ -65,7 +227,6 @@ public class BiddingService
             if (lot.HighBidderId == userId)
                 throw new InvalidOperationException("You are already the highest bidder");
 
-            // SNIPER PROTECTION
             var now = DateTime.UtcNow;
             var timeRemaining = lot.EndTime - now;
             var sniperWindow = TimeSpan.FromMinutes(2);
@@ -87,103 +248,28 @@ public class BiddingService
                 IsAutoBid = false
             };
 
-            // Evaluate AUTO-BIDDING (Proxy Bidding)
-            var activeAutoBids = lot.AutoBids.Where(ab => ab.UserId != userId).ToList();
-
-            if (activeAutoBids.Any())
-            {
-                // Find highest auto-bid max amount from other users
-                var highestOtherAutoBid = activeAutoBids.OrderByDescending(ab => ab.MaxAmount).First();
-
-                if (amount < highestOtherAutoBid.MaxAmount)
-                {
-                    // Current user is immediately outbid by the auto-bid owner!
-                    var nextInc = GetMinIncrement(amount);
-                    var autoCounterBidAmount = Math.Min(amount + nextInc, highestOtherAutoBid.MaxAmount);
-
-                    var counterBidRecord = new Bid
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        ListingId = auctionId,
-                        UserId = highestOtherAutoBid.UserId,
-                        Amount = autoCounterBidAmount,
-                        Timestamp = now.AddMilliseconds(100), // sort offset
-                        IsAutoBid = true
-                    };
-
-                    _db.Bids.Add(newBidRecord);
-                    _db.Bids.Add(counterBidRecord);
-
-                    lot.CurrentBid = autoCounterBidAmount;
-                    lot.HighBidderId = highestOtherAutoBid.UserId;
-                    lot.Version += 1;
-
-                    await _db.SaveChangesAsync();
-                    await transaction.CommitAsync();
-
-                    return new BidResult(
-                        Success: true,
-                        HighBidder: lot.HighBidderId,
-                        CurrentBid: lot.CurrentBid,
-                        SniperTriggered: sniperTriggered,
-                        WasOutbidByAuto: true,
-                        Message: $"Your bid of R{amount:N2} was immediately outbid by an automatic proxy bid!"
-                    );
-                }
-                else
-                {
-                    // Current user outbids the existing auto-bid.
-                    // Record auto-bid owner's max amount as final bid, then user's bid
-                    var finalAutoBidRecord = new Bid
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        ListingId = auctionId,
-                        UserId = highestOtherAutoBid.UserId,
-                        Amount = highestOtherAutoBid.MaxAmount,
-                        Timestamp = now.AddMilliseconds(-100), // sort offset
-                        IsAutoBid = true
-                    };
-
-                    _db.Bids.Add(finalAutoBidRecord);
-                    _db.Bids.Add(newBidRecord);
-
-                    lot.CurrentBid = amount;
-                    lot.HighBidderId = userId;
-                    lot.Version += 1;
-
-                    // Remove the beaten auto-bid
-                    _db.AutoBids.Remove(highestOtherAutoBid);
-
-                    await _db.SaveChangesAsync();
-                    await transaction.CommitAsync();
-
-                    return new BidResult(
-                        Success: true,
-                        HighBidder: userId,
-                        CurrentBid: amount,
-                        SniperTriggered: sniperTriggered,
-                        WasOutbidByAuto: false,
-                        Message: $"Success! You outbid the automatic bid. You are now the highest bidder at R{amount:N2}"
-                    );
-                }
-            }
-
-            // Normal bidding case (no active competing auto-bids)
             _db.Bids.Add(newBidRecord);
             lot.CurrentBid = amount;
             lot.HighBidderId = userId;
             lot.Version += 1;
 
+            await EvaluateAutoBidsAsync(lot, now);
+
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
 
+            bool wasOutbidByAuto = lot.HighBidderId != userId;
+            string message = wasOutbidByAuto
+                ? $"Your bid of R{amount:N2} was registered, but you were immediately outbid by an automatic proxy bid!"
+                : $"Success! You are now the highest bidder at R{lot.CurrentBid:N2}";
+
             return new BidResult(
                 Success: true,
-                HighBidder: userId,
-                CurrentBid: amount,
+                HighBidder: lot.HighBidderId ?? string.Empty,
+                CurrentBid: lot.CurrentBid,
                 SniperTriggered: sniperTriggered,
-                WasOutbidByAuto: false,
-                Message: $"Success! You are now the highest bidder at R{amount:N2}"
+                WasOutbidByAuto: wasOutbidByAuto,
+                Message: message
             );
         }
         catch (Exception)
@@ -198,7 +284,11 @@ public class BiddingService
         using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
-            var lot = await _db.Listings.FirstOrDefaultAsync(l => l.Id == auctionId);
+            var lot = await _db.Listings
+                .Include(l => l.Bids)
+                .Include(l => l.AutoBids)
+                .FirstOrDefaultAsync(l => l.Id == auctionId);
+
             if (lot == null)
                 throw new InvalidOperationException("Auction lot not found");
 
@@ -225,33 +315,56 @@ public class BiddingService
             }
             else
             {
-                _db.AutoBids.Add(new AutoBid
+                var autoBidObj = new AutoBid
                 {
                     Id = Guid.NewGuid().ToString(),
                     ListingId = auctionId,
                     UserId = userId,
                     MaxAmount = maxAmount
-                });
+                };
+                _db.AutoBids.Add(autoBidObj);
             }
+
+            var now = DateTime.UtcNow;
+
+            if (lot.HighBidderId != userId)
+            {
+                var bidAmount = lot.CurrentBid > 0 ? lot.CurrentBid + minInc : lot.StartingBid;
+                if (maxAmount >= bidAmount)
+                {
+                    _db.Bids.Add(new Bid
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        ListingId = auctionId,
+                        UserId = userId,
+                        Amount = bidAmount,
+                        Timestamp = now,
+                        IsAutoBid = true
+                    });
+
+                    lot.CurrentBid = bidAmount;
+                    lot.HighBidderId = userId;
+                    lot.Version += 1;
+                }
+            }
+
+            await EvaluateAutoBidsAsync(lot, now);
 
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            // If the user setting the auto-bid is NOT the current high bidder,
-            // we trigger an immediate bid to outbid the current high bidder or starting price.
-            if (lot.HighBidderId != userId)
-            {
-                var bidAmount = lot.CurrentBid > 0 ? lot.CurrentBid + minInc : lot.StartingBid;
-                return await PlaceBidAsync(auctionId, userId, bidAmount);
-            }
+            bool wasOutbidByAuto = lot.HighBidderId != userId;
+            string message = wasOutbidByAuto
+                ? $"Your automatic proxy bid up to R{maxAmount:N2} was set, but you were outbid by a higher proxy bid at R{lot.CurrentBid:N2}."
+                : $"Success! Your automatic proxy bid up to R{maxAmount:N2} is active. You are highest bidder at R{lot.CurrentBid:N2}.";
 
             return new BidResult(
                 Success: true,
                 HighBidder: lot.HighBidderId ?? string.Empty,
                 CurrentBid: lot.CurrentBid,
                 SniperTriggered: false,
-                WasOutbidByAuto: false,
-                Message: $"Your automatic proxy bid up to R{maxAmount:N2} has been set successfully."
+                WasOutbidByAuto: wasOutbidByAuto,
+                Message: message
             );
         }
         catch (Exception)
