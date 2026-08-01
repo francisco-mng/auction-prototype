@@ -2,53 +2,65 @@
 
 :root {
   /* Color Palette (Deep Dark Grayscale with Red/Green Validation) */
-  --bg-primary: #121212;        /* Dark obsidian primary background */
-  --bg-secondary: #1A1A1A;      /* Medium-dark section background */
-  --bg-tertiary: #2B2B2B;       /* Pepper gray highlight block */
+  --bg-primary: #121212;
+  /* Dark obsidian primary background */
+  --bg-secondary: #1A1A1A;
+  /* Medium-dark section background */
+  --bg-tertiary: #2B2B2B;
+  /* Pepper gray highlight block */
   --bg-card: rgba(255, 255, 255, 0.03);
   --bg-header: rgba(18, 18, 18, 0.85);
-  
+
   --border-color: #2D2D2D;
   --border-glow: rgba(255, 255, 255, 0.04);
-  
-  --text-primary: #FFFFFF;      /* Salt white */
-  --text-secondary: #D4D4D4;    /* Light gray secondary text */
-  --text-muted: #B3B3B3;        /* Medium gray muted text */
-  
-  --accent-gold: #FFFFFF;       /* High contrast white highlight */
+
+  --text-primary: #FFFFFF;
+  /* Salt white */
+  --text-secondary: #D4D4D4;
+  /* Light gray secondary text */
+  --text-muted: #B3B3B3;
+  /* Medium gray muted text */
+
+  --accent-gold: #FFFFFF;
+  /* High contrast white highlight */
   --accent-gold-hover: #D4D4D4;
   --accent-gold-glow: rgba(255, 255, 255, 0.1);
   --btn-primary-bg: #2B2B2B;    /* Dark charcoal for dark mode primary button */
   --btn-primary-text: #FFFFFF;  /* White text on dark button */
-  
-  --accent-green: #10b981;      /* Emerald Green for success & win states */
+  --btn-primary-hover-bg: #FFFFFF;
+  --btn-primary-hover-text: #000000; /* Dark mode hover: text turns black */
+
+  --accent-green: #10b981;
+  /* Emerald Green for success & win states */
   --accent-green-hover: #059669;
   --accent-green-glow: rgba(16, 185, 129, 0.15);
-  
-  --accent-purple: #a78bfa;     /* Premium lavender for proxy auto-bidding */
+
+  --accent-purple: #a78bfa;
+  /* Premium lavender for proxy auto-bidding */
   --accent-purple-hover: #c4b5fd;
-  
-  --accent-rose: #f43f5e;       /* Rose Red for warnings & outbid alerts */
+
+  --accent-rose: #f43f5e;
+  /* Rose Red for warnings & outbid alerts */
   --accent-rose-hover: #e11d48;
   --accent-rose-glow: rgba(244, 63, 94, 0.15);
 
   --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
   --font-mono: monospace;
-  
+
   --transition-fast: 0.08s ease-out;
   --transition-normal: 0.15s ease-out;
   --transition-bounce: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  
+
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
   --shadow-glow: 0 0 15px rgba(255, 255, 255, 0.04);
-  
+
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-full: 9999px;
-  
+
   --hero-title-gradient: linear-gradient(to right, #FFFFFF, #D4D4D4);
 }
 
@@ -69,25 +81,30 @@
   --accent-gold: #2B2B2B;       /* Snappy dark highlight */
   --accent-gold-hover: #404040;
   --accent-gold-glow: rgba(43, 43, 43, 0.1);
-  --btn-primary-bg: #FFFFFF;    /* White for light mode primary button */
-  --btn-primary-text: #2B2B2B;  /* Dark text on white button */
-  
-  --accent-green: #0f9f6e;      /* Green validation */
+  --btn-primary-bg: #FFFFFF;    /* White for light mode primary button default */
+  --btn-primary-text: #2B2B2B;  /* Dark text on white button default */
+  --btn-primary-hover-bg: #121212;
+  --btn-primary-hover-text: #FFFFFF; /* Light mode hover: text turns white */
+
+  --accent-green: #0f9f6e;
+  /* Green validation */
   --accent-green-hover: #0b7a53;
   --accent-green-glow: rgba(15, 159, 110, 0.15);
-  
-  --accent-purple: #6d28d9;     /* Deep premium purple for light theme contrast */
+
+  --accent-purple: #6d28d9;
+  /* Deep premium purple for light theme contrast */
   --accent-purple-hover: #4c1d95;
-  
-  --accent-rose: #e02424;       /* Red validation */
+
+  --accent-rose: #e02424;
+  /* Red validation */
   --accent-rose-hover: #c81e1e;
   --accent-rose-glow: rgba(224, 36, 36, 0.15);
-  
+
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
   --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
   --shadow-glow: 0 0 15px rgba(43, 43, 43, 0.04);
-  
+
   --hero-title-gradient: linear-gradient(to right, #2B2B2B, #B3B3B3);
 }
 
@@ -101,7 +118,8 @@
   padding: 0;
 }
 
-html, body {
+html,
+body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -116,19 +134,27 @@ html, body {
   width: 8px;
   height: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--bg-primary);
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--bg-tertiary);
   border-radius: var(--radius-full);
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--border-color);
 }
 
 /* Typography & Headers */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -210,7 +236,7 @@ a:hover {
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
   white-space: nowrap;
 }
 
@@ -229,8 +255,10 @@ a:hover {
 }
 
 .btn-primary:hover {
-  background: var(--accent-gold-hover);
-  box-shadow: 0 6px 15px var(--accent-gold-glow);
+  background: var(--btn-primary-hover-bg);
+  color: var(--btn-primary-hover-text) !important;
+  border-color: var(--btn-primary-hover-bg);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
 }
 
 .btn-primary:active {
@@ -417,9 +445,11 @@ a:hover {
   0% {
     box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
   }
+
   70% {
     box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
   }
+
   100% {
     box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
   }
@@ -429,15 +459,24 @@ a:hover {
   0% {
     background-color: var(--accent-gold-glow);
   }
+
   100% {
     background-color: transparent;
   }
 }
 
 @keyframes bounce-pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.03); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.03);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 .flash-update {
@@ -451,7 +490,8 @@ a:hover {
   margin-top: 1rem;
 }
 
-.custom-table th, .custom-table td {
+.custom-table th,
+.custom-table td {
   padding: 1rem;
   text-align: left;
   border-bottom: 1px solid var(--border-color);
@@ -516,9 +556,11 @@ a:hover {
   .hero-title {
     font-size: 2.25rem;
   }
+
   .grid-3 {
     grid-template-columns: 1fr;
   }
+
   .flex-row-center {
     flex-direction: column;
     align-items: stretch;
@@ -593,7 +635,15 @@ a:hover {
 }
 
 @keyframes star-pop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.4) rotate(25deg); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.4) rotate(25deg);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
