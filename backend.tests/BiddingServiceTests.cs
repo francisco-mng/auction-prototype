@@ -24,7 +24,7 @@ public class BiddingServiceTests : IDisposable
         _db = new AuctionDbContext(options);
         _db.Database.EnsureCreated();
 
-        _service = new BiddingService(_db);
+        _service = new BiddingService(_db, new ResourceLockManager());
 
         // Seed basic users
         _db.Users.AddRange(

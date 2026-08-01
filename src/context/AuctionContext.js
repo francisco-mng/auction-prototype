@@ -45,6 +45,7 @@ export function AuctionProvider({ children }) {
   const currentUser = auctionsData?.users?.find(u => u.id === auctionsData?.currentUser) || null;
   const watchlist = auctionsData?.watchlists?.[auctionsData?.currentUser] || [];
   const invoices = invoicesData?.invoices || [];
+  const activeConfig = auctionsData?.activeConfig || null;
   const loading = auctionsLoading || invoicesLoading;
   const error = auctionsError ? auctionsError.message : null;
 
@@ -262,6 +263,7 @@ export function AuctionProvider({ children }) {
       allUsers,
       watchlist,
       invoices,
+      activeConfig,
       loading,
       error,
       placeBid,

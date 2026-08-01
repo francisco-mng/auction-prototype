@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
 import InvoicePDFModal from '@/components/InvoicePDFModal';
 import AdminCommissionRatesModal from '@/components/AdminCommissionRatesModal';
+import SellerInformationSheetModal from '@/components/SellerInformationSheetModal';
 
 export default function Dashboard() {
   const { 
@@ -12,6 +13,7 @@ export default function Dashboard() {
     currentUser, 
     watchlist, 
     invoices, 
+    activeConfig,
     payInvoice, 
     toggleWatchlist, 
     allUsers, 
@@ -23,6 +25,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('buyer');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [showAdminRates, setShowAdminRates] = useState(false);
+  const [showSellerSheet, setShowSellerSheet] = useState(false);
 
   useEffect(() => {
     if (currentUser) {
@@ -39,7 +42,6 @@ export default function Dashboard() {
   const [isCustom, setIsCustom] = useState(false);
   const [newDescription, setNewDescription] = useState('');
   const [newStartingBid, setNewStartingBid] = useState('');
-  const [newReservePrice, setNewReservePrice] = useState('');
   const [newDuration, setNewDuration] = useState('weekly'); // Default Weekly Cycle
   const [formMsg, setFormMsg] = useState(null);
   const [formMsgType, setFormMsgType] = useState('info');
@@ -60,7 +62,6 @@ export default function Dashboard() {
           category: categoryToSubmit,
           description: newDescription,
           startingBid: parseFloat(newStartingBid),
-          reservePrice: parseFloat(newReservePrice),
           durationMinutes: parseFloat(newDuration),
         })
       });
@@ -77,7 +78,6 @@ export default function Dashboard() {
       setNewTitle('');
       setNewDescription('');
       setNewStartingBid('');
-      setNewReservePrice('');
       setNewDuration('weekly');
       setCustomCategory('');
       setIsCustom(false);
@@ -410,31 +410,17 @@ export default function Dashboard() {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <div className="form-group">
-                    <label className="form-label">Starting Bid (R)</label>
-                    <input 
-                      type="number" 
-                      placeholder="500"
-                      value={newStartingBid}
-                      onChange={e => setNewStartingBid(e.target.value)}
-                      className="form-input"
-                      min="1"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Reserve Price (R)</label>
-                    <input 
-                      type="number" 
-                      placeholder="1500"
-                      value={newReservePrice}
-                      onChange={e => setNewReservePrice(e.target.value)}
-                      className="form-input"
-                      min="1"
-                      required
-                    />
-                  </div>
+                <div className="form-group">
+                  <label className="form-label">Starting Bid (R)</label>
+                  <input 
+                    type="number" 
+                    placeholder="500"
+                    value={newStartingBid}
+                    onChange={e => setNewStartingBid(e.target.value)}
+                    className="form-input"
+                    min="1"
+                    required
+                  />
                 </div>
 
                 <div className="form-group">
@@ -463,6 +449,23 @@ export default function Dashboard() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+              {/* Seller Onboarding & Agreement Action */}
+              <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'linear-gradient(135deg, rgba(245,158,11,0.08) 0%, transparent 100%)', border: '1px solid rgba(245,158,11,0.2)' }}>
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', margin: 0, fontWeight: '700' }}>📄 Auctions Trading SA Seller Sheet</h3>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
+                    Complete and digitally sign your Seller Agreement & Banking Sheet to activate full selling privileges.
+                  </p>
+                </div>
+                <button 
+                  onClick={() => setShowSellerSheet(true)} 
+                  className="btn btn-primary btn-sm"
+                  style={{ background: 'var(--accent-amber)', color: '#0f172a', fontWeight: 'bold', whiteSpace: 'nowrap' }}
+                >
+                  📝 Open Digital Seller Sheet
+                </button>
+              </div>
+
               {/* My Listed Items */}
               <div className="glass-panel" style={{ padding: '1.5rem' }}>
                 <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>📦 Your Listed Lots</h2>
@@ -477,7 +480,6 @@ export default function Dashboard() {
                           <th>Lot</th>
                           <th>Starting</th>
                           <th>High Bid</th>
-                          <th>Reserve Met</th>
                           <th>Status</th>
                           <th>Actions</th>
                         </tr>
@@ -485,7 +487,6 @@ export default function Dashboard() {
                       <tbody>
                         {sellerListings.map(lot => {
                           const hasBids = lot.currentBid > 0;
-                          const reserveMet = lot.currentBid >= lot.reservePrice;
 
                           return (
                             <tr key={lot.id}>
@@ -493,17 +494,6 @@ export default function Dashboard() {
                               <td>R {lot.startingBid.toLocaleString()}</td>
                               <td style={{ fontWeight: '700' }}>
                                 {hasBids ? `R ${lot.currentBid.toLocaleString()}` : 'No Bids'}
-                              </td>
-                              <td>
-                                {hasBids ? (
-                                  reserveMet ? (
-                                    <span style={{ color: 'var(--accent-green)', fontWeight: 'bold' }}>✓ Yes</span>
-                                  ) : (
-                                    <span style={{ color: 'var(--accent-rose)', fontWeight: 'bold' }}>✗ No (R {lot.reservePrice.toLocaleString()})</span>
-                                  )
-                                ) : (
-                                  <span style={{ color: 'var(--text-muted)' }}>-</span>
-                                )}
                               </td>
                               <td>
                                 <span className={lot.status === 'active' ? 'badge badge-live' : 'badge badge-closed'}>
@@ -729,6 +719,14 @@ export default function Dashboard() {
       )}
       {showAdminRates && (
         <AdminCommissionRatesModal onClose={() => setShowAdminRates(false)} />
+      )}
+      {showSellerSheet && (
+        <SellerInformationSheetModal 
+          isOpen={showSellerSheet} 
+          onClose={() => setShowSellerSheet(false)} 
+          currentUser={currentUser} 
+          onSubmitted={refreshData} 
+        />
       )}
     </div>
   );

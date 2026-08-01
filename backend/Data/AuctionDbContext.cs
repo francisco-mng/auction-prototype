@@ -14,6 +14,9 @@ public class AuctionDbContext : DbContext
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<Watchlist> Watchlists => Set<Watchlist>();
     public DbSet<CommissionRateHistory> CommissionRateHistories => Set<CommissionRateHistory>();
+    public DbSet<CertifiedDocument> CertifiedDocuments => Set<CertifiedDocument>();
+    public DbSet<SellerAgreement> SellerAgreements => Set<SellerAgreement>();
+    public DbSet<SellerInventoryItem> SellerInventoryItems => Set<SellerInventoryItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

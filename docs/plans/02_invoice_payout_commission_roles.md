@@ -20,6 +20,10 @@ Based on user directives, the system architecture includes the following concret
    - All registered users have dual capabilities (`IsBuyer = true`, `IsSeller = true`), allowing them to bid on lots and create auction listings seamlessly.
    - Self-bidding (shill bidding) is strictly blocked by backend validation (`Listing.SellerId != User.Id`).
 
+4. **Configurable Optional Reserve Price**:
+   - Admins can toggle whether the reserve price is **optional** or **required** for sellers when creating listings.
+   - This configuration state is stored in `CommissionRateHistory.ReservePriceOptional` (boolean).
+
 ---
 
 ## 2. Commission Rate Audit & Entity Schema
@@ -33,6 +37,7 @@ erDiagram
         decimal BuyerPremiumRate "e.g. 0.10 (10%)"
         decimal SellerCommissionRate "e.g. 0.08 (8%)"
         decimal VatRate "e.g. 0.15 (15%)"
+        boolean ReservePriceOptional "default true"
         datetime EffectiveFrom
         string CreatedByAdminId
         string Note
@@ -137,12 +142,14 @@ sequenceDiagram
              +Number buyerPremiumRate
              +Number sellerCommissionRate
              +Number vatRate
+             +Boolean reservePriceOptional
              +String effectiveFrom
              +String createdByAdminId
              +String note
          }
      ```
    - Update `Invoice` class diagram and ERD to include: `invoiceType`, `sellerId`, `buyerId`, `appliedBuyerRate`, `appliedSellerRate`, `appliedVatRate`, `hammerPrice`, `feeAmount`, `vatAmount`, `totalAmount`, `status`.
+   - Update `Listing` to have a nullable `reservePrice`.
 
 2. **Section 3: Core Workflows & Business Rules**:
    - **Auction Expiration Workflow**: Detail fetching current active commission rates from `CommissionRateHistory` and issuing dual invoices with rate snapshots.
@@ -151,7 +158,7 @@ sequenceDiagram
 
 3. **Section 4: API Endpoint Specifications**:
    - Add endpoints:
-     - `GET /api/admin/commission-rates` & `POST /api/admin/commission-rates` (admin rate management & audit trail).
+     - `GET /api/admin/commission-rates` & `POST /api/admin/commission-rates` (admin rate management & audit trail, including reservePriceOptional).
      - `GET /api/invoices` (with `type=buyer_invoice|seller_payout` filter).
      - `POST /api/invoices/{id}/pay` (auto-settles linked payout).
 
@@ -162,16 +169,19 @@ sequenceDiagram
 ### Backend (ASP.NET Core Minimal API)
 
 #### [NEW] [CommissionRateHistory.cs](file:///d:/antigravity/auction%20prototype/backend/Models/CommissionRateHistory.cs)
-- Entity storing historical rate configurations (`BuyerPremiumRate`, `SellerCommissionRate`, `VatRate`, `EffectiveFrom`, `CreatedByAdminId`, `Note`).
+- Entity storing historical rate configurations (`BuyerPremiumRate`, `SellerCommissionRate`, `VatRate`, `ReservePriceOptional`, `EffectiveFrom`, `CreatedByAdminId`, `Note`).
 
 #### [MODIFY] [Invoice.cs](file:///d:/antigravity/auction%20prototype/backend/Models/Invoice.cs)
 - Add rate snapshot fields (`AppliedBuyerRate`, `AppliedSellerRate`, `AppliedVatRate`), `InvoiceType`, `SellerId`, `HammerPrice`, `FeeAmount`, `VatAmount`.
+
+#### [MODIFY] [Listing.cs](file:///d:/antigravity/auction%20prototype/backend/Models/Listing.cs)
+- Make `ReservePrice` nullable (`decimal?`).
 
 #### [MODIFY] [User.cs](file:///d:/antigravity/auction%20prototype/backend/Models/User.cs)
 - Add non-exclusive capabilities (`IsBuyer`, `IsSeller`, `IsAdmin`, `Roles`).
 
 #### [MODIFY] [AuctionDbContext.cs](file:///d:/antigravity/auction%20prototype/backend/Data/AuctionDbContext.cs)
-- Add `DbSet<CommissionRateHistory> CommissionRateHistories`. Seed initial rate record (10% buyer, 8% seller, 15% VAT).
+- Add `DbSet<CommissionRateHistory> CommissionRateHistories`. Seed initial rate record (10% buyer, 8% seller, 15% VAT, reservePriceOptional: true).
 
 #### [MODIFY] [BiddingService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/BiddingService.cs)
 - Enforce self-bidding rejection (`lot.SellerId == userId`).
@@ -181,43 +191,22 @@ sequenceDiagram
 - Create both `buyer_invoice` and `seller_payout` with snapshot rates on auction close.
 
 #### [MODIFY] [Program.cs](file:///d:/antigravity/auction%20prototype/backend/Program.cs)
-- Add `GET/POST /api/admin/commission-rates`.
+- Add `GET/POST /api/admin/commission-rates` supporting `ReservePriceOptional`.
 - Update `POST /api/invoices` payment endpoint: when a buyer invoice is paid, automatically find linked seller payout and update status to `"settled"`.
+- Update `POST /api/auctions` listing creation endpoint: validate `ReservePrice` as required only if `ReservePriceOptional` is false in the current active configuration.
 
 #### [MODIFY] [backend.tests/BiddingServiceTests.cs](file:///d:/antigravity/auction%20prototype/backend.tests/BiddingServiceTests.cs)
-- Add tests for self-bidding rejection and rate calculation consistency.
+- Add tests for self-bidding rejection, rate calculation consistency, and optional reserve price validations.
 
 ---
 
 ### Frontend (Next.js & React)
 
 #### [NEW] [src/components/InvoicePDFModal.js](file:///d:/antigravity/auction%20prototype/src/components/InvoicePDFModal.js)
-- Modal and printable template displaying explicit line items with rate percentages (e.g. "Buyer Premium (10.0%)") and print button.
+- Modal and printable template displaying explicit line items with rate percentages and print button.
 
 #### [NEW] [src/components/AdminCommissionRatesModal.js](file:///d:/antigravity/auction%20prototype/src/components/AdminCommissionRatesModal.js)
-- Admin control panel to adjust current commission rates and view rate change history log.
+- Admin control panel to adjust current rates and `ReservePriceOptional` checkbox.
 
 #### [MODIFY] [src/app/dashboard/page.js](file:///d:/antigravity/auction%20prototype/src/app/dashboard/page.js)
-- Tabbed dashboard for "My Purchases & Buyer Invoices" vs "My Sales & Payout Statements".
-
----
-
-## 7. Verification Plan
-
-### Automated Tests
-1. Run backend unit tests:
-   ```powershell
-   dotnet test backend.tests/backend.tests.csproj
-   ```
-2. Verify:
-   - Self-bidding blocked.
-   - Dual invoice generation using active `CommissionRateHistory` snapshot.
-   - Auto-settlement of seller payout upon buyer payment.
-
-### Manual Verification
-1. Log in as Admin $\rightarrow$ Adjust commission rates $\rightarrow$ Verify record in audit history.
-2. Log in as Seller $\rightarrow$ List lot. Attempt to bid on own lot $\rightarrow$ Verify rejection message.
-3. Log in as Buyer $\rightarrow$ Win lot $\rightarrow$ Check Buyer Invoice displays explicit rate percentages (e.g. `10.0%`).
-4. Pay Buyer Invoice $\rightarrow$ Verify linked Seller Payout Statement automatically transitions to `settled`.
-5. Open PDF view for both invoice types $\rightarrow$ Test `window.print()` rendering.
-6. Verify updated documentation in `docs/system_design.md` and `SystemDesign.md`.
+- Tabbed dashboard for "My Purchases & Buyer Invoices" vs "My Sales & Payout Statements". Bind listing form `reservePrice` input validations to the active settings.

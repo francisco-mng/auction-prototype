@@ -16,10 +16,12 @@ public record BidResult(
 public class BiddingService
 {
     private readonly AuctionDbContext _db;
+    private readonly ResourceLockManager _lockManager;
 
-    public BiddingService(AuctionDbContext db)
+    public BiddingService(AuctionDbContext db, ResourceLockManager lockManager)
     {
         _db = db;
+        _lockManager = lockManager;
     }
 
     public decimal GetMinIncrement(decimal currentBid)
@@ -196,9 +198,20 @@ public class BiddingService
 
     public async Task<BidResult> PlaceBidAsync(string auctionId, string userId, decimal amount, int? expectedVersion = null)
     {
+        using var resourceLock = await _lockManager.LockAsync($"listing:{auctionId}");
         using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null)
+                throw new InvalidOperationException("User not found");
+
+            if (user.HasLatePayments)
+                throw new InvalidOperationException("Your account is on hold due to outstanding late payments.");
+
+            if (user.AccountStatus == "Deactivated" || user.AccountStatus == "Rejected")
+                throw new InvalidOperationException("Your account is not active.");
+
             var lot = await _db.Listings
                 .Include(l => l.Bids)
                 .Include(l => l.AutoBids)
@@ -212,10 +225,6 @@ public class BiddingService
 
             if (expectedVersion.HasValue && lot.Version != expectedVersion.Value)
                 throw new DbUpdateConcurrencyException("Another bid has been registered. Please refresh.");
-
-            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-            if (user == null)
-                throw new InvalidOperationException("User not found");
 
             var currentPrice = lot.CurrentBid > 0 ? lot.CurrentBid : lot.StartingBid;
             var minInc = GetMinIncrement(currentPrice);
@@ -284,9 +293,20 @@ public class BiddingService
 
     public async Task<BidResult> SetupAutoBidAsync(string auctionId, string userId, decimal maxAmount)
     {
+        using var resourceLock = await _lockManager.LockAsync($"listing:{auctionId}");
         using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null)
+                throw new InvalidOperationException("User not found");
+
+            if (user.HasLatePayments)
+                throw new InvalidOperationException("Your account is on hold due to outstanding late payments.");
+
+            if (user.AccountStatus == "Deactivated" || user.AccountStatus == "Rejected")
+                throw new InvalidOperationException("Your account is not active.");
+
             var lot = await _db.Listings
                 .Include(l => l.Bids)
                 .Include(l => l.AutoBids)
@@ -297,10 +317,6 @@ public class BiddingService
 
             if (lot.Status != "active")
                 throw new InvalidOperationException("This auction has already closed");
-
-            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-            if (user == null)
-                throw new InvalidOperationException("User not found");
 
             if (lot.SellerId == userId)
                 throw new InvalidOperationException("Sellers cannot bid on their own items");

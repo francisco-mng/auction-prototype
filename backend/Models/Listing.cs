@@ -10,7 +10,6 @@ public class Listing
     public string Category { get; set; } = string.Empty;
     public string Image { get; set; } = string.Empty;
     
-    public decimal ReservePrice { get; set; }
     public decimal StartingBid { get; set; }
     public decimal CurrentBid { get; set; }
     

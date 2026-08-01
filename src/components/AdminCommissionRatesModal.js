@@ -56,6 +56,7 @@ export default function AdminCommissionRatesModal({ onClose }) {
           buyerPremiumRate: bRate,
           sellerCommissionRate: sRate,
           vatRate: vRate,
+          reservePriceOptional,
           note: note.trim()
         })
       });
@@ -172,7 +173,7 @@ export default function AdminCommissionRatesModal({ onClose }) {
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
-                      Buyer: <strong>{(record.buyerPremiumRate * 100).toFixed(1)}%</strong> | Seller: <strong>{(record.sellerCommissionRate * 100).toFixed(1)}%</strong> | VAT: <strong>{(record.vatRate * 100).toFixed(1)}%</strong>
+                      Buyer: <strong>{(record.buyerPremiumRate * 100).toFixed(1)}%</strong> | Seller: <strong>{(record.sellerCommissionRate * 100).toFixed(1)}%</strong> | VAT: <strong>{(record.vatRate * 100).toFixed(1)}%</strong> | Reserve: <strong>{record.reservePriceOptional ? 'Optional' : 'Required'}</strong>
                     </div>
                     {record.note && (
                       <div style={{ fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--text-muted)', borderTop: '1px solid var(--border-color)', paddingTop: '0.25rem', marginTop: '0.25rem' }}>

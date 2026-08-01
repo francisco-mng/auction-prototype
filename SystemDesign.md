@@ -147,7 +147,6 @@ erDiagram
         string Description
         string Category
         string Image
-        decimal ReservePrice
         decimal StartingBid
         decimal CurrentBid
         string HighBidderId FK

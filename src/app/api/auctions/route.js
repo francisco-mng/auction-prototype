@@ -18,10 +18,10 @@ export async function GET() {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { title, description, category, reservePrice, startingBid, durationMinutes } = body;
+    const { title, description, category, startingBid, durationMinutes } = body;
 
-    if (!title || !description || !category || !reservePrice || !startingBid || !durationMinutes) {
-      return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
+    if (!title || !description || !category || !startingBid || !durationMinutes) {
+      return NextResponse.json({ error: 'All fields (Title, Description, Category, Starting Bid, Duration) are required.' }, { status: 400 });
     }
 
     const db = readDb();
@@ -51,8 +51,7 @@ export async function POST(request) {
       title,
       description,
       category,
-      image: 'generic-item.jpg', // Seed image or default
-      reservePrice: parseFloat(reservePrice),
+      image: 'generic-item.jpg',
       startingBid: parseFloat(startingBid),
       currentBid: 0,
       highBidder: null,

@@ -12,6 +12,8 @@ builder.Services.AddDbContext<AuctionDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db"));
 
 builder.Services.AddScoped<BiddingService>();
+builder.Services.AddSingleton<ResourceLockManager>();
+builder.Services.AddScoped<SellerQualificationService>();
 builder.Services.AddHostedService<AuctionExpirationWorker>();
 
 builder.Services.AddSignalR();
@@ -74,7 +76,6 @@ api.MapGet("/auctions", async (AuctionDbContext db) =>
         description = l.Description,
         category = l.Category,
         image = l.Image,
-        reservePrice = l.ReservePrice,
         startingBid = l.StartingBid,
         currentBid = l.CurrentBid,
         highBidder = l.HighBidderId,
@@ -97,6 +98,10 @@ api.MapGet("/auctions", async (AuctionDbContext db) =>
         }).ToList()
     }).ToList();
 
+    var activeRates = await db.CommissionRateHistories
+        .OrderByDescending(r => r.EffectiveFrom)
+        .FirstOrDefaultAsync();
+
     return Results.Ok(new
     {
         listings = formattedListings,
@@ -109,22 +114,40 @@ api.MapGet("/auctions", async (AuctionDbContext db) =>
             email = u.Email,
             role = u.Role,
             idNumber = u.IdNumber
-        }).ToList()
+        }).ToList(),
+        activeConfig = activeRates != null ? new
+        {
+            buyerPremiumRate = activeRates.BuyerPremiumRate,
+            sellerCommissionRate = activeRates.SellerCommissionRate,
+            vatRate = activeRates.VatRate
+        } : null
     });
 });
 
 // 2. POST /api/auctions - Create a new auction listing (Seller only)
-api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext db) =>
+api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext db, SellerQualificationService qualificationService) =>
 {
+    var qual = await qualificationService.CheckQualificationAsync(LiveConfig.CurrentUserId);
+    if (!qual.CanSell)
+    {
+        return Results.BadRequest(new { error = qual.Reason });
+    }
+
+    var hoursCheck = SellerQualificationService.ValidateDropOffBusinessHours(DateTime.UtcNow);
+    if (!hoursCheck.IsValid)
+    {
+        return Results.BadRequest(new { error = hoursCheck.Message });
+    }
+
     if (string.IsNullOrEmpty(request.Title) || string.IsNullOrEmpty(request.Description) ||
-        string.IsNullOrEmpty(request.Category) || request.ReservePrice <= 0 || request.StartingBid <= 0 ||
+        string.IsNullOrEmpty(request.Category) || request.StartingBid <= 0 ||
         string.IsNullOrEmpty(request.DurationMinutes))
     {
-        return Results.BadRequest(new { error = "All fields are required" });
+        return Results.BadRequest(new { error = "All fields (Title, Description, Category, Starting Bid, Duration) are required." });
     }
 
     var seller = await db.Users.FirstOrDefaultAsync(u => u.Id == LiveConfig.CurrentUserId);
-    if (seller == null || (seller.Role != "seller" && seller.Role != "admin"))
+    if (seller == null || (seller.Role != "seller" && seller.Role != "admin" && !seller.IsSeller))
     {
         return Results.Json(new { error = "Unauthorized: Only sellers can list items" }, statusCode: 403);
     }
@@ -161,7 +184,6 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
         Description = request.Description,
         Category = request.Category,
         Image = "generic-item.jpg",
-        ReservePrice = request.ReservePrice,
         StartingBid = request.StartingBid,
         CurrentBid = 0,
         HighBidderId = null,
@@ -184,7 +206,6 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
             description = newListing.Description,
             category = newListing.Category,
             image = newListing.Image,
-            reservePrice = newListing.ReservePrice,
             startingBid = newListing.StartingBid,
             currentBid = newListing.CurrentBid,
             highBidder = newListing.HighBidderId,
@@ -529,18 +550,172 @@ api.MapPost("/users", async (SwitchUserRequest request, AuctionDbContext db) =>
     });
 });
 
-// 9. POST /api/reset - Flush database and re-seed database with default mockup seed
-api.MapPost("/reset", async (AuctionDbContext db) =>
+// 10. GET /api/users/me/seller-qualification - Check current seller qualification status
+api.MapGet("/users/me/seller-qualification", async (SellerQualificationService qualificationService) =>
 {
-    try
+    var status = await qualificationService.CheckQualificationAsync(LiveConfig.CurrentUserId);
+    return Results.Ok(status);
+});
+
+// 11. POST /api/users/me/seller-agreement - Submit digital seller agreement with canvas signature
+api.MapPost("/users/me/seller-agreement", async (SubmitSellerAgreementRequest request, AuctionDbContext db) =>
+{
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Id == LiveConfig.CurrentUserId);
+    if (user == null) return Results.NotFound(new { error = "User not found" });
+
+    if (string.IsNullOrEmpty(request.DigitalSignatureBase64))
     {
-        await SeedDatabaseAsync(db);
-        return Results.Ok(new { success = true, message = "Database reset successfully" });
+        return Results.BadRequest(new { error = "Digital canvas signature is required." });
     }
-    catch (Exception ex)
+
+    if (string.IsNullOrEmpty(request.BankName) || string.IsNullOrEmpty(request.AccountHolder) || string.IsNullOrEmpty(request.AccountNumber))
     {
-        return Results.BadRequest(new { error = ex.Message });
+        return Results.BadRequest(new { error = "Complete banking details are required." });
     }
+
+    user.BankName = request.BankName;
+    user.AccountHolder = request.AccountHolder;
+    user.AccountNumber = request.AccountNumber;
+    user.CellPhoneNumber = request.CellPhoneNumber;
+    user.SubmittedSellerForm = true;
+
+    var agreement = new SellerAgreement
+    {
+        Id = Guid.NewGuid().ToString(),
+        SellerId = user.Id,
+        SignedAt = DateTime.UtcNow,
+        DigitalSignatureBase64 = request.DigitalSignatureBase64,
+        IpAddress = "127.0.0.1",
+        AckCommissionAndVat = true,
+        AckPayoutWindow = true,
+        AckNonReserve = true,
+        AckAutoRelistUnsold = true,
+        AckUnpaidBuyerRelist = true,
+        AckRefundAdminFee = true,
+        AckReceivedInfoLetter = true,
+        BankName = request.BankName,
+        AccountHolder = request.AccountHolder,
+        AccountNumber = request.AccountNumber,
+        CellPhoneNumber = request.CellPhoneNumber ?? ""
+    };
+
+    if (request.InventoryItems != null)
+    {
+        foreach (var item in request.InventoryItems)
+        {
+            agreement.InventoryItems.Add(new SellerInventoryItem
+            {
+                Id = Guid.NewGuid().ToString(),
+                SellerAgreementId = agreement.Id,
+                Description = item.Description,
+                Quantity = item.Quantity,
+                ConditionOrFaults = item.ConditionOrFaults
+            });
+        }
+    }
+
+    db.SellerAgreements.Add(agreement);
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new { success = true, message = "Seller agreement signed and submitted successfully." });
+});
+
+// 12. POST /api/users/me/documents - Upload certified document
+api.MapPost("/users/me/documents", async (UploadDocumentRequest request, AuctionDbContext db) =>
+{
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Id == LiveConfig.CurrentUserId);
+    if (user == null) return Results.NotFound(new { error = "User not found" });
+
+    var doc = new CertifiedDocument
+    {
+        Id = Guid.NewGuid().ToString(),
+        UserId = user.Id,
+        DocumentType = request.DocumentType, // "ID" | "ProofOfAddress" | "SellerInfoSheet" | "FICA"
+        FilePath = request.FilePath,
+        Status = "Pending",
+        SubmittedAt = DateTime.UtcNow
+    };
+
+    user.AccountStatus = "PendingAdminApproval";
+    db.CertifiedDocuments.Add(doc);
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new { success = true, message = "Document submitted for admin verification." });
+});
+
+// 13. GET /api/admin/pending-approvals - List pending account and document approvals (Admin only)
+api.MapGet("/admin/pending-approvals", async (AuctionDbContext db) =>
+{
+    var pendingUsers = await db.Users
+        .Include(u => u.Documents)
+        .Include(u => u.SellerAgreements)
+        .Where(u => u.AccountStatus == "PendingAdminApproval" || u.AccountStatus == "PendingDocumentSubmission" || u.Documents.Any(d => d.Status == "Pending"))
+        .Select(u => new
+        {
+            u.Id,
+            u.Name,
+            u.Email,
+            u.IdNumber,
+            u.AccountStatus,
+            u.IsDocumentCertified,
+            u.SubmittedSellerForm,
+            u.BankName,
+            u.AccountHolder,
+            u.AccountNumber,
+            documents = u.Documents.Select(d => new
+            {
+                d.Id,
+                d.DocumentType,
+                d.FilePath,
+                d.Status,
+                d.SubmittedAt
+            })
+        }).ToListAsync();
+
+    return Results.Ok(pendingUsers);
+});
+
+// 14. POST /api/admin/users/{userId}/approve - Approve user account & documents
+api.MapPost("/admin/users/{userId}/approve", async (string userId, AuctionDbContext db) =>
+{
+    var user = await db.Users.Include(u => u.Documents).FirstOrDefaultAsync(u => u.Id == userId);
+    if (user == null) return Results.NotFound(new { error = "User not found" });
+
+    user.AccountStatus = "Approved";
+    user.IsAdminApproved = true;
+    user.IsDocumentCertified = true;
+
+    foreach (var doc in user.Documents.Where(d => d.Status == "Pending"))
+    {
+        doc.Status = "Approved";
+        doc.ReviewedAt = DateTime.UtcNow;
+        doc.ReviewedByUserId = LiveConfig.CurrentUserId;
+    }
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { success = true, message = $"User {user.Name} account approved successfully." });
+});
+
+// 15. POST /api/admin/users/{userId}/reject - Reject user account
+api.MapPost("/admin/users/{userId}/reject", async (string userId, RejectUserRequest request, AuctionDbContext db) =>
+{
+    var user = await db.Users.Include(u => u.Documents).FirstOrDefaultAsync(u => u.Id == userId);
+    if (user == null) return Results.NotFound(new { error = "User not found" });
+
+    user.AccountStatus = "Rejected";
+    user.IsAdminApproved = false;
+    user.DeactivationReason = request.Reason;
+
+    foreach (var doc in user.Documents.Where(d => d.Status == "Pending"))
+    {
+        doc.Status = "Rejected";
+        doc.AdminNotes = request.Reason;
+        doc.ReviewedAt = DateTime.UtcNow;
+        doc.ReviewedByUserId = LiveConfig.CurrentUserId;
+    }
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { success = true, message = $"User {user.Name} account rejected." });
 });
 
 app.Run();
@@ -598,10 +773,10 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
 
     var users = new List<User>
     {
-        new User { Id = "buyer_1", Name = "John Doe (Buyer)", Email = "john@deals.co.za", Role = "buyer", IdNumber = "9001015012083", IsBuyer = true, IsSeller = true },
-        new User { Id = "buyer_2", Name = "Jane Smith (Buyer)", Email = "jane@deals.co.za", Role = "buyer", IdNumber = "9210155099081", IsBuyer = true, IsSeller = true },
-        new User { Id = "seller_1", Name = "Alice Vance (Seller)", Email = "alice@shop.co.za", Role = "seller", IsBuyer = true, IsSeller = true },
-        new User { Id = "admin", Name = "Platform Admin", Email = "admin@auctionsystem.co.za", Role = "admin", IsBuyer = true, IsSeller = true }
+        new User { Id = "buyer_1", Name = "John Doe (Buyer)", Email = "john@deals.co.za", Role = "buyer", IdNumber = "9001015012083", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "First National Bank", AccountHolder = "John Doe", AccountNumber = "62012345678" },
+        new User { Id = "buyer_2", Name = "Jane Smith (Buyer)", Email = "jane@deals.co.za", Role = "buyer", IdNumber = "9210155099081", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Standard Bank", AccountHolder = "Jane Smith", AccountNumber = "10987654321" },
+        new User { Id = "seller_1", Name = "Alice Vance (Seller)", Email = "alice@shop.co.za", Role = "seller", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Capitec Bank", AccountHolder = "Alice Vance", AccountNumber = "1543267890" },
+        new User { Id = "admin", Name = "Platform Admin", Email = "admin@auctionsystem.co.za", Role = "admin", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true }
     };
     db.Users.AddRange(users);
     await db.SaveChangesAsync();
@@ -615,7 +790,6 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
         Description = "Heavy-duty petrol generator, key start, low noise levels. Ideal for load shedding backups. Brand new in box with 1-year warranty.",
         Category = "Tools & Machinery",
         Image = "generator.jpg",
-        ReservePrice = 8500,
         StartingBid = 1500,
         CurrentBid = 2800,
         HighBidderId = "buyer_2",
@@ -632,7 +806,6 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
         Description = "Chrome vanadium steel toolset in heavy-duty rolling chest. Includes socket sets, spanners, screwdrivers, and pliers. Lifetime warranty on hand tools.",
         Category = "Tools & Machinery",
         Image = "toolchest.jpg",
-        ReservePrice = 4500,
         StartingBid = 800,
         CurrentBid = 0,
         HighBidderId = null,
@@ -649,7 +822,6 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
         Description = "4K Ultra-HD wireless outdoor cameras, color night vision, active deterrence sirens, smart motion detection, and 2TB local storage hub.",
         Category = "Gadgets & Electronics",
         Image = "security.jpg",
-        ReservePrice = 6200,
         StartingBid = 1000,
         CurrentBid = 1200,
         HighBidderId = "buyer_1",
@@ -666,7 +838,6 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
         Description = "Intel Core i7 13th Gen, 16GB DDR5 RAM, 1TB NVMe SSD, 16-inch 165Hz Display, GeForce RTX 4070 8GB Graphics. Immaculate condition.",
         Category = "Gadgets & Electronics",
         Image = "laptop.jpg",
-        ReservePrice = 18000,
         StartingBid = 5000,
         CurrentBid = 11500,
         HighBidderId = "buyer_1",
@@ -763,7 +934,6 @@ public record CreateListingRequest(
     string Title,
     string Description,
     string Category,
-    decimal ReservePrice,
     decimal StartingBid,
     string DurationMinutes
 );
@@ -783,4 +953,28 @@ public record UpdateCommissionRatesRequest(
     decimal SellerCommissionRate,
     decimal VatRate,
     string Note
+);
+
+public record InventoryItemDto(
+    string Description,
+    int Quantity,
+    string ConditionOrFaults
+);
+
+public record SubmitSellerAgreementRequest(
+    string DigitalSignatureBase64,
+    string BankName,
+    string AccountHolder,
+    string AccountNumber,
+    string? CellPhoneNumber,
+    List<InventoryItemDto>? InventoryItems
+);
+
+public record UploadDocumentRequest(
+    string DocumentType,
+    string FilePath
+);
+
+public record RejectUserRequest(
+    string Reason
 );
