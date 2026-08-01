@@ -597,3 +597,70 @@ a:hover {
   50% { transform: scale(1.4) rotate(25deg); }
   100% { transform: scale(1); }
 }
+
+/* Print Isolation Engine for Invoices */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 15mm;
+  }
+
+  body.printing-invoice {
+    background: #ffffff !important;
+    color: #111827 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+  }
+
+  /* Hide outer app shell when printing invoice */
+  body.printing-invoice > *:not(#invoice-print-portal),
+  body.printing-invoice nav,
+  body.printing-invoice header,
+  body.printing-invoice footer,
+  body.printing-invoice main,
+  .no-print,
+  .action-row-controls {
+    display: none !important;
+  }
+
+  .modal-overlay {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .modal-content {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .printable-area {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    padding: 24px !important;
+    page-break-inside: avoid !important;
+  }
+
+  .printable-area *,
+  .printable-area p,
+  .printable-area span,
+  .printable-area h1,
+  .printable-area h2,
+  .printable-area h3,
+  .printable-area h4,
+  .printable-area td,
+  .printable-area th,
+  .printable-area strong {
+    color: #111827 !important;
+  }
+}

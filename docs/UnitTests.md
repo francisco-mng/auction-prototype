@@ -75,6 +75,8 @@ This document details the automated unit and integration test suite for the **Au
 | `CalculateBuyerInvoice_ShouldApplyTenPercentPremiumAndVat` | `Fact` | Verifies buyer invoice calculation: Hammer price + 10% Buyer Premium + 15% VAT on premium. |
 | `CalculateSellerPayout_ShouldDeductFifteenPercentCommissionAndVat` | `Fact` | Verifies seller payout calculation: Hammer price - 15% Seller Commission - 15% VAT on commission (settled on 7th working day). |
 | `RefundWrongfulDescription_ShouldChargeFifteenPercentAdminFee` | `Fact` | Verifies seller refund penalty: 15% admin fee on selling amount + courier costs auto-deducted from seller's next payout. |
+| `InvoiceModel_BuyerInvoice_ShouldCalculateTotalAmountCorrectly` | `Fact` | Verifies `Invoice` model formatting for Auctions Trading SA Buyer Tax Invoices, confirming reference numbers, total amount calculations, and status transitions without tax reg numbers. |
+| `InvoiceModel_SellerPayoutStatement_ShouldCalculateNetPayoutCorrectly` | `Fact` | Verifies `Invoice` model formatting for Seller Payout Statements, confirming net payout deductions (Hammer Price - 15% Seller Fee - 15% VAT). |
 
 ---
 

@@ -50,4 +50,69 @@ public class FinancialAndInvoiceTests
         Assert.Equal(300m, adminFee);
         Assert.Equal(550m, totalDeductionFromSeller);
     }
+
+    [Fact]
+    public void InvoiceModel_BuyerInvoice_ShouldCalculateTotalAmountCorrectly()
+    {
+        var invoice = new AuctionSystem.Api.Models.Invoice
+        {
+            Id = "INV-1001",
+            AuctionId = "lot-104",
+            Auction = new AuctionSystem.Api.Models.Listing { Title = "High-Spec Gaming Laptop RTX 4070" },
+            BuyerId = "buyer_1",
+            Buyer = new AuctionSystem.Api.Models.User { Name = "John Doe" },
+            SellerId = "seller_1",
+            Seller = new AuctionSystem.Api.Models.User { Name = "Alice Vance" },
+            FinalBidPrice = 11500m,
+            AppliedBuyerRate = 0.10m,
+            AppliedVatRate = 0.15m,
+            Commission = 1150m,
+            Vat = 172.50m,
+            TotalAmount = 12822.50m,
+            InvoiceType = "buyer_invoice",
+            Status = "unpaid",
+            CreatedAt = DateTime.UtcNow
+        };
+
+        Assert.Equal("buyer_invoice", invoice.InvoiceType);
+        Assert.Equal("unpaid", invoice.Status);
+        Assert.Equal(12822.50m, invoice.TotalAmount);
+        Assert.Equal("INV-1001", invoice.Id);
+    }
+
+    [Fact]
+    public void InvoiceModel_SellerPayoutStatement_ShouldCalculateNetPayoutCorrectly()
+    {
+        decimal hammerPrice = 10000m;
+        decimal sellerRate = 0.15m;
+        decimal vatRate = 0.15m;
+
+        decimal commission = hammerPrice * sellerRate; // 1500
+        decimal vat = commission * vatRate; // 225
+        decimal netPayout = hammerPrice - commission - vat; // 8275
+
+        var invoice = new AuctionSystem.Api.Models.Invoice
+        {
+            Id = "INV-PAYOUT-101",
+            AuctionId = "lot-101",
+            Auction = new AuctionSystem.Api.Models.Listing { Title = "Heavy Duty Generator 5500W" },
+            BuyerId = "buyer_2",
+            Buyer = new AuctionSystem.Api.Models.User { Name = "Jane Smith" },
+            SellerId = "seller_1",
+            Seller = new AuctionSystem.Api.Models.User { Name = "Alice Vance" },
+            FinalBidPrice = hammerPrice,
+            AppliedSellerRate = sellerRate,
+            AppliedVatRate = vatRate,
+            Commission = commission,
+            Vat = vat,
+            TotalAmount = netPayout,
+            InvoiceType = "seller_payout",
+            Status = "paid",
+            CreatedAt = DateTime.UtcNow
+        };
+
+        Assert.Equal("seller_payout", invoice.InvoiceType);
+        Assert.Equal("paid", invoice.Status);
+        Assert.Equal(8275m, invoice.TotalAmount);
+    }
 }

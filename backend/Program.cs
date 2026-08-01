@@ -718,6 +718,49 @@ api.MapPost("/admin/users/{userId}/reject", async (string userId, RejectUserRequ
     return Results.Ok(new { success = true, message = $"User {user.Name} account rejected." });
 });
 
+// 16. GET /api/settings/banking - Retrieve active system trust account and support settings
+api.MapGet("/settings/banking", async (AuctionDbContext db) =>
+{
+    var settings = await db.SystemSettings.FirstOrDefaultAsync();
+    if (settings == null)
+    {
+        settings = new SystemSettings();
+        db.SystemSettings.Add(settings);
+        await db.SaveChangesAsync();
+    }
+    return Results.Ok(settings);
+});
+
+// 17. PUT /api/admin/settings/banking - Update system trust account & support settings (Admin only)
+api.MapPut("/admin/settings/banking", async (UpdateBankingSettingsRequest request, AuctionDbContext db) =>
+{
+    var currentUser = LiveConfig.CurrentUserId;
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Id == currentUser);
+    if (user?.Role != "admin")
+    {
+        return Results.Json(new { error = "Admin privileges required." }, statusCode: 403);
+    }
+
+    var settings = await db.SystemSettings.FirstOrDefaultAsync();
+    if (settings == null)
+    {
+        settings = new SystemSettings();
+        db.SystemSettings.Add(settings);
+    }
+
+    if (!string.IsNullOrEmpty(request.BankName)) settings.BankName = request.BankName;
+    if (!string.IsNullOrEmpty(request.AccountName)) settings.AccountName = request.AccountName;
+    if (!string.IsNullOrEmpty(request.AccountNumber)) settings.AccountNumber = request.AccountNumber;
+    if (!string.IsNullOrEmpty(request.BranchCode)) settings.BranchCode = request.BranchCode;
+    if (!string.IsNullOrEmpty(request.SwiftCode)) settings.SwiftCode = request.SwiftCode;
+    if (!string.IsNullOrEmpty(request.SupportEmail)) settings.SupportEmail = request.SupportEmail;
+    if (!string.IsNullOrEmpty(request.SupportPhone)) settings.SupportPhone = request.SupportPhone;
+    settings.UpdatedAt = DateTime.UtcNow;
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { success = true, settings });
+});
+
 app.Run();
 
 // Local Expiration Scheduling & Seeding Functions (Top-level statements nested logic helper)
@@ -977,4 +1020,14 @@ public record UploadDocumentRequest(
 
 public record RejectUserRequest(
     string Reason
+);
+
+public record UpdateBankingSettingsRequest(
+    string? BankName,
+    string? AccountName,
+    string? AccountNumber,
+    string? BranchCode,
+    string? SwiftCode,
+    string? SupportEmail,
+    string? SupportPhone
 );

@@ -17,6 +17,7 @@ public class AuctionDbContext : DbContext
     public DbSet<CertifiedDocument> CertifiedDocuments => Set<CertifiedDocument>();
     public DbSet<SellerAgreement> SellerAgreements => Set<SellerAgreement>();
     public DbSet<SellerInventoryItem> SellerInventoryItems => Set<SellerInventoryItem>();
+    public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

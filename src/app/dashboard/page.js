@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
-import InvoicePDFModal from '@/components/InvoicePDFModal';
+import InvoicePDFModal from '@/components/InvoicePDFModal.jsx';
 import AdminCommissionRatesModal from '@/components/AdminCommissionRatesModal';
+import AdminBankingSettingsModal from '@/components/AdminBankingSettingsModal';
 import SellerInformationSheetModal from '@/components/SellerInformationSheetModal';
 
 export default function Dashboard() {
@@ -25,6 +26,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('buyer');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [showAdminRates, setShowAdminRates] = useState(false);
+  const [showAdminBanking, setShowAdminBanking] = useState(false);
   const [showSellerSheet, setShowSellerSheet] = useState(false);
 
   useEffect(() => {
@@ -568,14 +570,22 @@ export default function Dashboard() {
         {/* ADMIN TAB PANEL */}
         {activeTab === 'admin' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
-            {/* Manage Rates Button */}
-            <div style={{ display: 'flex', justifyContent: 'flex-start', margin: '0 0 1rem 0' }}>
+            {/* Manage Rates & Banking Settings Buttons */}
+            <div style={{ display: 'flex', justifyContent: 'flex-start', gap: '1rem', flexWrap: 'wrap', margin: '0 0 1rem 0' }}>
               <button 
                 onClick={() => setShowAdminRates(true)} 
                 className="btn btn-primary"
                 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
               >
                 ⚙️ Manage Commission Rates & Audit Logs
+              </button>
+
+              <button 
+                onClick={() => setShowAdminBanking(true)} 
+                className="btn btn-secondary"
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                ⚙️ Platform Banking Settings
               </button>
             </div>
 
@@ -719,6 +729,9 @@ export default function Dashboard() {
       )}
       {showAdminRates && (
         <AdminCommissionRatesModal onClose={() => setShowAdminRates(false)} />
+      )}
+      {showAdminBanking && (
+        <AdminBankingSettingsModal isOpen={showAdminBanking} onClose={() => setShowAdminBanking(false)} />
       )}
       {showSellerSheet && (
         <SellerInformationSheetModal 
