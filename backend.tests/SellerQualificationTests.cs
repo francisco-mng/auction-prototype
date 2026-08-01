@@ -108,4 +108,51 @@ public class SellerQualificationTests : IDisposable
         Assert.False(isValid);
         Assert.Contains("Fridays", message);
     }
+
+    [Fact]
+    public void DropOffHours_ThursdayAfter12_IsInvalid()
+    {
+        // Thursday 14:00 (2 PM)
+        var thuAfternoon = new DateTime(2026, 8, 6, 14, 0, 0, DateTimeKind.Utc);
+        var (isValid, message) = SellerQualificationService.ValidateDropOffBusinessHours(thuAfternoon);
+
+        Assert.False(isValid);
+        Assert.Contains("Thursday", message);
+    }
+
+    [Fact]
+    public async Task CheckQualification_OverdueInvoiceInDb_AutoFlagsLatePayments()
+    {
+        var seller = new User { Id = "seller_other", Name = "Seller Other" };
+        var buyer = new User
+        {
+            Id = "user_invoice_late",
+            Name = "Overdue Invoice User",
+            AccountStatus = "Approved",
+            IsDocumentCertified = true,
+            SubmittedSellerForm = true,
+            HasLatePayments = false
+        };
+        _db.Users.AddRange(seller, buyer);
+
+        var lot = new Listing { Id = "lot-old", Title = "Old Lot", SellerId = "seller_other" };
+        _db.Listings.Add(lot);
+
+        // Add invoice created 10 days ago (unpaid)
+        _db.Invoices.Add(new Invoice
+        {
+            Id = "INV-OVERDUE-1",
+            AuctionId = "lot-old",
+            BuyerId = "user_invoice_late",
+            SellerId = "seller_other",
+            Status = "unpaid",
+            CreatedAt = DateTime.UtcNow.AddDays(-10)
+        });
+        await _db.SaveChangesAsync();
+
+        var result = await _service.CheckQualificationAsync("user_invoice_late");
+
+        Assert.False(result.CanSell);
+        Assert.True(result.HasLatePayments);
+    }
 }
