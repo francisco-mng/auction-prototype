@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
 import CountdownTimer from '@/components/CountdownTimer';
+import TwoStageInlineBidButton from '@/components/TwoStageInlineBidButton';
 import { usePlaceBidMutation, useSetupAutoBidMutation } from '@/hooks/use-auction-queries';
 
 // Local helper to avoid importing backend 'fs' module in client-side code
@@ -389,14 +390,16 @@ export default function AuctionDetail({ params }) {
                         </div>
                       </div>
 
-                      <button 
-                        type="submit" 
-                        className="btn btn-primary"
-                        style={{ width: '100%' }}
+                      <TwoStageInlineBidButton
+                        onConfirm={async () => {
+                          const mockEvt = { preventDefault: () => {} };
+                          await handleBidSubmit(mockEvt);
+                        }}
+                        initialText={isHighBidder ? 'You Are Highest Bidder' : 'Submit Direct Bid'}
+                        confirmText="Confirm Bid"
+                        submittingText="Submitting Direct Bid..."
                         disabled={isHighBidder}
-                      >
-                        {isHighBidder ? 'You Are Highest Bidder' : 'Submit Direct Bid'}
-                      </button>
+                      />
                     </form>
 
                     {/* PROXY AUTO BID FORM */}
@@ -444,13 +447,16 @@ export default function AuctionDetail({ params }) {
                           </div>
                         </div>
 
-                        <button 
-                          type="submit" 
-                          className="btn btn-purple"
-                          style={{ width: '100%' }}
-                        >
-                          Enable Auto-Bidding
-                        </button>
+                        <TwoStageInlineBidButton
+                          onConfirm={async () => {
+                            const mockEvt = { preventDefault: () => {} };
+                            await handleAutoBidSubmit(mockEvt);
+                          }}
+                          initialText="Enable Auto-Bidding"
+                          confirmText="Confirm Auto-Bid"
+                          submittingText="Setting up Auto-Bid..."
+                          variant="purple"
+                        />
                       </form>
                     </div>
                   </div>
