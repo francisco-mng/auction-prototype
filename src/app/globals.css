@@ -32,6 +32,11 @@
   --accent-rose-hover: #e11d48;
   --accent-rose-glow: rgba(244, 63, 94, 0.15);
 
+  --accent-amber: #f59e0b;      /* Warm amber for seller agreement & alerts */
+  --accent-amber-hover: #d97706;
+  --accent-amber-text: #cfe2f3;   /* Soft ice blue text for high legibility on dark theme amber */
+  --accent-amber-glow: rgba(245, 158, 11, 0.25);
+
   --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
   --font-mono: monospace;
   
@@ -82,6 +87,11 @@
   --accent-rose: #e02424;       /* Red validation */
   --accent-rose-hover: #c81e1e;
   --accent-rose-glow: rgba(224, 36, 36, 0.15);
+
+  --accent-amber: #d97706;
+  --accent-amber-hover: #b45309;
+  --accent-amber-text: #ffffff;
+  --accent-amber-glow: rgba(217, 119, 6, 0.2);
   
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
@@ -273,6 +283,23 @@ a:hover {
 
 .btn-danger:active {
   box-shadow: 0 2px 4px var(--accent-rose-glow);
+}
+
+.btn-amber {
+  background: var(--accent-amber);
+  color: var(--accent-amber-text) !important;
+  border: 1px solid var(--accent-amber-hover);
+  font-weight: 700;
+}
+
+.btn-amber:hover {
+  background: var(--accent-amber-hover);
+  color: #ffffff !important;
+  box-shadow: 0 6px 15px var(--accent-amber-glow);
+}
+
+.btn-amber:active {
+  box-shadow: 0 2px 4px var(--accent-amber-glow);
 }
 
 .btn-active-watched {
@@ -476,7 +503,24 @@ a:hover {
   animation: bounce-pulse 0.3s cubic-bezier(0.34, 1.15, 0.64, 1), flash-gold 1.5s ease-out;
 }
 
-/* Table Style */
+/* Emoji Baseline Alignment Utility */
+.emoji-icon, .icon-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  vertical-align: -0.1em;
+  margin-right: 0.35em;
+  font-style: normal;
+}
+
+/* Table Style & Price Overflow Engine */
+.custom-table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .custom-table {
   width: 100%;
   border-collapse: collapse;
@@ -484,8 +528,9 @@ a:hover {
 }
 
 .custom-table th, .custom-table td {
-  padding: 1rem;
+  padding: 0.875rem 1rem;
   text-align: left;
+  vertical-align: middle;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -494,10 +539,18 @@ a:hover {
   color: var(--text-secondary);
   background-color: var(--bg-tertiary);
   font-size: 0.875rem;
+  white-space: nowrap;
 }
 
 .custom-table tr:hover td {
   background-color: var(--bg-tertiary);
+}
+
+.price-cell, .col-price {
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* Layout Containers */

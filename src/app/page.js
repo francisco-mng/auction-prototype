@@ -157,7 +157,7 @@ export default function Home() {
         {/* Active Auctions */}
         <div style={{ marginBottom: '4rem' }}>
           <h2 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            🔥 Live Lots <span className="badge badge-live" style={{ fontSize: '0.8rem' }}>{activeAuctions.length} Active</span>
+            <span className="emoji-icon">🔥</span> Live Lots <span className="badge badge-live" style={{ fontSize: '0.8rem' }}>{activeAuctions.length} Active</span>
           </h2>
 
           {activeAuctions.length === 0 ? (
@@ -229,7 +229,7 @@ export default function Home() {
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Current Bid:</span>
-                          <span style={{ fontSize: '1.3rem', color: 'var(--text-primary)', fontWeight: '800' }}>
+                          <span className="price-cell" style={{ fontSize: '1.3rem', color: 'var(--text-primary)' }}>
                             R {(lot.currentBid || lot.startingBid).toLocaleString()}
                           </span>
                         </div>
@@ -242,12 +242,12 @@ export default function Home() {
                           <div style={{ flex: '1' }}>
                             {isHighBidder ? (
                               <span className="badge badge-won" style={{ display: 'flex', justifyContent: 'center', padding: '0.5rem', width: '100%' }}>
-                                🏆 Winning
+                                <span className="emoji-icon">🏆</span> Winning
                               </span>
                             ) : (
                               <span className="badge" style={{ display: 'flex', justifyContent: 'center', padding: '0.5rem', width: '100%', background: 'rgba(244, 63, 94, 0.1)', color: 'var(--accent-rose)', border: '1px solid rgba(244, 63, 94, 0.2)' }}>
-                              ❌ Outbid
-                            </span>
+                                <span className="emoji-icon">❌</span> Outbid
+                              </span>
                             )}
                           </div>
                         )}
@@ -266,7 +266,7 @@ export default function Home() {
         {/* Closed Auctions */}
         <div style={{ marginBottom: '4rem' }}>
           <h2 style={{ marginBottom: '1.5rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            🏁 Closed Lots <span className="badge badge-closed" style={{ fontSize: '0.8rem' }}>{closedAuctions.length} Concluded</span>
+            <span className="emoji-icon">🏁</span> Closed Lots <span className="badge badge-closed" style={{ fontSize: '0.8rem' }}>{closedAuctions.length} Concluded</span>
           </h2>
 
           {closedAuctions.length === 0 ? (

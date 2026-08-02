@@ -162,8 +162,8 @@ export default function Dashboard() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
             {/* Watchlist */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                👁️ Your Watch List
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center' }}>
+                <span className="emoji-icon">👁️</span> Your Watch List
               </h2>
               {buyerWatched.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>You are not watching any lots. Click the star on the lot cards to watch them.</p>
@@ -184,7 +184,7 @@ export default function Dashboard() {
                         <tr key={lot.id}>
                           <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
                           <td><span className="badge badge-active" style={{ fontSize: '0.7rem' }}>{lot.category}</span></td>
-                          <td style={{ fontWeight: '700' }}>R {(lot.currentBid || lot.startingBid).toLocaleString()}</td>
+                          <td className="price-cell">R {(lot.currentBid || lot.startingBid).toLocaleString()}</td>
                           <td>
                             <span className={lot.status === 'active' ? 'badge badge-live' : 'badge badge-closed'} style={{ fontSize: '0.7rem' }}>
                               {lot.status}
@@ -206,8 +206,8 @@ export default function Dashboard() {
 
             {/* Active Bids */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                💸 Active Bids & Bidding History
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center' }}>
+                <span className="emoji-icon">💸</span> Active Bids & Bidding History
               </h2>
               {buyerBids.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>You have not placed any bids yet.</p>
@@ -231,18 +231,18 @@ export default function Dashboard() {
                         return (
                           <tr key={lot.id}>
                             <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
-                            <td style={{ color: 'var(--text-primary)', fontWeight: '700' }}>R {myMaxBid.toLocaleString()}</td>
-                            <td style={{ fontWeight: '700' }}>R {lot.currentBid.toLocaleString()}</td>
+                            <td className="price-cell" style={{ color: 'var(--text-primary)' }}>R {myMaxBid.toLocaleString()}</td>
+                            <td className="price-cell">R {lot.currentBid.toLocaleString()}</td>
                             <td>
                               {lot.status === 'active' ? (
                                 isHigh ? (
-                                  <span className="badge badge-won">🏆 Winning</span>
+                                  <span className="badge badge-won"><span className="emoji-icon">🏆</span> Winning</span>
                                 ) : (
-                                  <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', border: '1px solid var(--border-color)' }}>❌ Outbid</span>
+                                  <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', border: '1px solid var(--border-color)' }}><span className="emoji-icon">❌</span> Outbid</span>
                                 )
                               ) : (
                                 isHigh ? (
-                                  <span className="badge badge-won">🎉 Won</span>
+                                  <span className="badge badge-won"><span className="emoji-icon">🎉</span> Won</span>
                                 ) : (
                                   <span className="badge badge-closed">Ended</span>
                                 )
@@ -264,8 +264,8 @@ export default function Dashboard() {
 
             {/* Invoices */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                📄 Outstanding invoices & Receipts
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center' }}>
+                <span className="emoji-icon">📄</span> Outstanding invoices & Receipts
               </h2>
               {invoices.filter(inv => inv.buyerId === currentUser?.id && inv.invoiceType === 'buyer_invoice').length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>You have no invoices. Complete and win auctions to generate invoices.</p>
@@ -288,11 +288,11 @@ export default function Dashboard() {
                         <tr key={inv.id}>
                           <td><code>{inv.id}</code></td>
                           <td>{inv.auctionTitle}</td>
-                          <td>R {inv.finalBidPrice.toLocaleString()}</td>
-                          <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                          <td className="price-cell">R {inv.finalBidPrice.toLocaleString()}</td>
+                          <td className="price-cell" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                             R {inv.commission.toLocaleString()} ({(inv.appliedBuyerRate * 100).toFixed(1)}%) + R {inv.vat.toLocaleString()} ({(inv.appliedVatRate * 100).toFixed(1)}%)
                           </td>
-                          <td style={{ fontWeight: '700', color: 'var(--accent-gold)' }}>R {inv.totalAmount.toLocaleString()}</td>
+                          <td className="price-cell" style={{ color: 'var(--accent-gold)' }}>R {inv.totalAmount.toLocaleString()}</td>
                           <td>
                             <span className={inv.status === 'paid' ? 'badge badge-won' : 'badge badge-live'} style={{ textTransform: 'none' }}>
                               {inv.status === 'paid' ? '✅ Paid & Settled' : '🔴 Unpaid (48h limit)'}
@@ -454,23 +454,35 @@ export default function Dashboard() {
               {/* Seller Onboarding & Agreement Action */}
               <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'linear-gradient(135deg, rgba(245,158,11,0.08) 0%, transparent 100%)', border: '1px solid rgba(245,158,11,0.2)' }}>
                 <div>
-                  <h3 style={{ fontSize: '1.1rem', margin: 0, fontWeight: '700' }}>📄 Auctions Trading SA Seller Sheet</h3>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
-                    Complete and digitally sign your Seller Agreement & Banking Sheet to activate full selling privileges.
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                    <span className="emoji-icon">📄</span>
+                    <h3 style={{ fontSize: '1.1rem', margin: 0, fontWeight: '700' }}>Auctions Trading SA Seller Sheet</h3>
+                    {currentUser?.bankName ? (
+                      <span className="badge badge-won" style={{ fontSize: '0.7rem' }}><span className="emoji-icon">✅</span> Verified Seller</span>
+                    ) : (
+                      <span className="badge badge-live" style={{ fontSize: '0.7rem' }}><span className="emoji-icon">⚠️</span> Action Required</span>
+                    )}
+                  </div>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
+                    {currentUser?.bankName 
+                      ? 'Your digital agreement and banking details are active. You can update or review your sheet anytime.'
+                      : 'Complete and digitally sign your Seller Agreement & Banking Sheet to activate full selling privileges.'}
                   </p>
                 </div>
                 <button 
                   onClick={() => setShowSellerSheet(true)} 
-                  className="btn btn-primary btn-sm"
-                  style={{ background: 'var(--accent-amber)', color: '#0f172a', fontWeight: 'bold', whiteSpace: 'nowrap' }}
+                  className="btn btn-amber btn-sm"
+                  style={{ whiteSpace: 'nowrap' }}
                 >
-                  📝 Open Digital Seller Sheet
+                  <span className="emoji-icon">📝</span> {currentUser?.bankName ? 'View / Update Seller Sheet' : 'Open Digital Seller Sheet'}
                 </button>
               </div>
 
               {/* My Listed Items */}
               <div className="glass-panel" style={{ padding: '1.5rem' }}>
-                <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>📦 Your Listed Lots</h2>
+                <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center' }}>
+                  <span className="emoji-icon">📦</span> Your Listed Lots
+                </h2>
                 
                 {sellerListings.length === 0 ? (
                   <p style={{ color: 'var(--text-muted)' }}>You have not listed any items for sale yet.</p>
@@ -493,8 +505,8 @@ export default function Dashboard() {
                           return (
                             <tr key={lot.id}>
                               <td><strong>Lot #{lot.id.replace('lot-','')}:</strong> {lot.title}</td>
-                              <td>R {lot.startingBid.toLocaleString()}</td>
-                              <td style={{ fontWeight: '700' }}>
+                              <td className="price-cell">R {lot.startingBid.toLocaleString()}</td>
+                              <td className="price-cell">
                                 {hasBids ? `R ${lot.currentBid.toLocaleString()}` : 'No Bids'}
                               </td>
                               <td>
