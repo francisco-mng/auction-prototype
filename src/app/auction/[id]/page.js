@@ -146,7 +146,7 @@ export default function AuctionDetail({ params }) {
   const autoBidFees = calculateFees(autoBidAmount);
 
   return (
-    <div className="container" style={{ marginTop: '1.5rem' }}>
+    <div className="container lot-detail" style={{ marginTop: '1.5rem' }}>
       {/* Back Button and Path */}
       <div style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.9rem' }}>
         <Link href="/" style={{ color: 'var(--text-secondary)' }}>Home</Link>

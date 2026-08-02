@@ -210,7 +210,7 @@ a:hover {
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
   white-space: nowrap;
 }
 
@@ -285,6 +285,38 @@ a:hover {
   padding: 0.5rem 1rem;
   font-size: 0.85rem;
   border-radius: var(--radius-sm);
+}
+
+/* Animated White Text Hover State for Lot Cards and Item Details */
+.lot-card .btn,
+.lot-detail .btn {
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+/* White Theme Background Hover State Fix */
+[data-theme="light"] .lot-card .btn:hover,
+[data-theme="light"] .lot-card .btn-primary:hover,
+[data-theme="light"] .lot-card .btn-secondary:hover,
+[data-theme="light"] .lot-detail .btn:hover,
+[data-theme="light"] .lot-detail .btn-primary:hover,
+[data-theme="light"] .lot-detail .btn-secondary:hover {
+  color: #FFFFFF !important;
+  background-color: #2B2B2B;
+  border-color: #1A1A1A;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Dark Theme Background Hover State Fix */
+.lot-card .btn:hover,
+.lot-card .btn-primary:hover,
+.lot-card .btn-secondary:hover,
+.lot-detail .btn:hover,
+.lot-detail .btn-primary:hover,
+.lot-detail .btn-secondary:hover {
+  color: #FFFFFF !important;
+  background-color: #3A3A3A;
+  border-color: #555555;
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
 }
 
 /* Inputs & Forms */

@@ -172,7 +172,7 @@ export default function Home() {
                 const isWatched = watchlist.includes(lot.id);
 
                 return (
-                  <div key={lot.id} className="glass-panel" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                  <div key={lot.id} className="glass-panel lot-card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                     {/* Image Area */}
                     <div style={{ position: 'relative' }}>
                       <CategoryIllustration category={lot.category} />
@@ -279,7 +279,7 @@ export default function Home() {
                 const hasBids = lot.bids.length > 0;
                 
                 return (
-                  <div key={lot.id} className="glass-panel" style={{ display: 'flex', flexDirection: 'column', height: '100%', pointerEvents: 'none' }}>
+                  <div key={lot.id} className="glass-panel lot-card" style={{ display: 'flex', flexDirection: 'column', height: '100%', pointerEvents: 'none' }}>
                     <CategoryIllustration category={lot.category} />
                     <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', flex: '1' }}>
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: '600', textTransform: 'uppercase', marginBottom: '0.25rem', display: 'block' }}>
