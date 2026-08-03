@@ -253,8 +253,8 @@ export default function InvoicePDFModal({ invoice, onClose }) {
           </div>
 
           <div class="disclaimer">
-            <p style="margin: 0 0 2px 0; font-weight: bold;">Important Financial Disclosures:</p>
-            <p style="margin: 0;">${isBuyer ? 'Payment required within 48 hours to release physical lot items. All sales are non-reserve final auction transactions.' : 'This statement outlines commission deductions per the Auctions Trading SA Seller Agreement.'}</p>
+            <p style="margin: 0 0 2px 0; font-weight: bold;">Important Financial & Delivery Disclosures:</p>
+            <p style="margin: 0;">${isBuyer ? '🚚 Buyer Delivery & Collection Policy: Item collection or courier dispatch is to be organized and paid directly by the buyer within 7 business days of invoice settlement. Physical collection is available at our central warehouse during business drop-off hours (Mon-Wed 08h00-17h00, Thu 08h00-12h00, Sat 08h00-14h00).' : '🚚 Seller Inventory Delivery Policy: Item transport and drop-off to our central warehouse is to be organized and paid directly by the seller during drop-off hours (Mon-Wed 08h00-17h00, Thu 08h00-12h00, Sat 08h00-14h00, Closed Fridays & Sundays). Statement outlines deductions per the Seller Agreement.'}</p>
           </div>
         </body>
       </html>
@@ -374,14 +374,14 @@ export default function InvoicePDFModal({ invoice, onClose }) {
 
           {/* Legal Declarations & Instructions */}
           <div style={footerDeclarationStyle}>
-            <p style={{ margin: '0 0 0.25rem 0', fontWeight: 'bold', fontSize: '0.85rem' }}>Important Disclosures:</p>
+            <p style={{ margin: '0 0 0.25rem 0', fontWeight: 'bold', fontSize: '0.85rem' }}>Important Financial & Delivery Disclosures:</p>
             {isBuyer ? (
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                Payment is required within 48 hours to release physical lot items. All sales are non-reserve final auction transactions.
+                🚚 Buyer Delivery & Collection Policy: Item collection or courier dispatch is to be organized and paid directly by the buyer within 7 business days of invoice settlement. Physical collection is available at our central warehouse during business drop-off hours (Mon-Wed 08h00-17h00, Thu 08h00-12h00, Sat 08h00-14h00). All sales are non-reserve final auction transactions.
               </p>
             ) : (
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                This statement outlines commission deductions per the Auctions Trading SA Seller Agreement.
+                🚚 Seller Inventory Delivery Policy: Item transport and drop-off to our central warehouse is to be organized and paid directly by the seller during drop-off hours (Mon-Wed 08h00-17h00, Thu 08h00-12h00, Sat 08h00-14h00, Closed Fridays & Sundays). Statement outlines deductions per the Seller Agreement.
               </p>
             )}
           </div>

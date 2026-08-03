@@ -31,16 +31,16 @@ export default function Header() {
               color: pathname === '/' ? 'var(--accent-gold)' : 'var(--text-secondary)'
             }}
           >
-            🏠 Home
+            Auctions
           </Link>
           <Link 
-            href="/dashboard?tab=buyer" 
+            href="/dashboard" 
             style={{ 
               fontWeight: pathname.includes('/dashboard') ? '700' : '500',
               color: pathname.includes('/dashboard') ? 'var(--accent-gold)' : 'var(--text-secondary)'
             }}
           >
-            📊 Dashboard
+            Dashboard
           </Link>
         </nav>
 
