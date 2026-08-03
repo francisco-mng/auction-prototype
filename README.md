@@ -42,6 +42,7 @@ A premium, full-stack real-time liquidation and commercial auction platform buil
 ### Prerequisites
 - **Node.js**: v18.17+ or v20+
 - **npm**: v9+ or v10+
+- **.NET SDK**: .NET 9.0 / 10.0 SDK
 
 ### Installation
 
@@ -51,30 +52,54 @@ A premium, full-stack real-time liquidation and commercial auction platform buil
    cd "auction prototype"
    ```
 
-2. Install dependencies:
+2. Install frontend dependencies:
    ```bash
    npm install
    ```
 
-### Development Server
+3. Restore backend packages:
+   ```bash
+   cd backend
+   dotnet restore
+   cd ..
+   ```
 
-Start the local Next.js development server with Turbopack:
+---
+
+### 🚀 Running the Application
+
+#### 1. Backend ASP.NET Core API & SignalR Server
+To start the backend server (REST API, WebSockets SignalR Hub, SQLite Database, Expiration Worker):
+```bash
+cd backend
+dotnet run
+```
+- **REST API Base URL**: `http://localhost:5000` / `https://localhost:5001`
+- **SignalR WebSocket Hub**: `http://localhost:5000/hubs/auction`
+- **OpenAPI Endpoint**: `http://localhost:5000/openapi/v1.json`
+
+*(Note: SQLite database file `auction.db` will be initialized automatically in the `backend/` directory upon first launch).*
+
+#### 2. Frontend Development Server (Next.js)
+In a separate terminal window, start the local Next.js development server with Turbopack:
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to view the app.
+Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
 
 ---
 
 ## 🧪 Testing & Code Quality Commands
 
-| Script | Command | Description |
+| Script / Tool | Command | Description |
 | :--- | :--- | :--- |
-| **Development** | `npm run dev` | Starts the Next.js development server |
-| **Production Build** | `npm run build` | Compiles an optimized production build via Turbopack |
+| **Backend Dev** | `dotnet run --project backend` | Starts the ASP.NET Core Minimal API & SignalR hub |
+| **Backend Unit Tests** | `dotnet test backend.tests` | Runs xUnit backend unit & integration tests (25 test cases) |
+| **Frontend Dev** | `npm run dev` | Starts the Next.js development server with Turbopack |
+| **Frontend Build** | `npm run build` | Compiles an optimized production build via Turbopack |
 | **Start Production** | `npm start` | Runs the compiled production server |
-| **Unit Tests** | `npm test` | Runs frontend unit tests with Vitest |
+| **Frontend Tests** | `npm test` | Runs frontend unit tests with Vitest |
 | **ESLint Check** | `npm run lint` | Validates code style and React Compiler rules |
 
 ---
