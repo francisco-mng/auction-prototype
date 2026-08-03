@@ -244,6 +244,7 @@ erDiagram
    * `AuctionId`: Foreign Key referencing `LISTINGS.Id` (Cascade restrict).
    * `BuyerId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
    * **Fulfillment, Transport & Logistics Policy**: Native transport dispatch is not provided by the platform. **Item delivery/transport to the warehouse must be organized and paid directly by the seller** during drop-off hours (Mon-Wed 08h00-17h00, Thu 08h00-12h00, Sat 08h00-14h00, Closed Fridays & Sundays). Likewise, **item collection or courier dispatch post auction close must be organized and paid directly by the winning buyer** within 7 business days post invoice settlement.
+   * **Admin-Managed On-Site Physical Consignment Model**: All auction listings are created and published exclusively by Administrators upon physical item inspection at the central warehouse. The Admin assigns the verified qualified trader (`SellerId`) as the consignor when publishing the lot.
 6. **`WATCHLISTS`**: Many-to-many junction table linking users to watched listings.
    * `UserId` + `ListingId`: Composite Primary Key.
 
