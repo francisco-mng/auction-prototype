@@ -31,6 +31,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (currentUser) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (currentUser.role === 'admin') setActiveTab('admin');
       else if (currentUser.role === 'seller') setActiveTab('seller');
       else setActiveTab('buyer');
@@ -549,15 +550,15 @@ export default function Dashboard() {
                         {invoices.filter(inv => inv.sellerId === currentUser?.id && inv.invoiceType === 'seller_payout').map((inv) => (
                           <tr key={inv.id}>
                             <td><code>{inv.id}</code></td>
-                            <td>{inv.auctionTitle}</td>
-                            <td>R {inv.finalBidPrice.toLocaleString()}</td>
-                            <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                            <td style={{ maxWidth: '180px', whiteSpace: 'normal', fontSize: '0.9rem' }}>{inv.auctionTitle}</td>
+                            <td className="price-cell">R {inv.finalBidPrice.toLocaleString()}</td>
+                            <td className="price-cell" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                               -R {inv.commission.toLocaleString()} ({(inv.appliedSellerRate * 100).toFixed(1)}%) -R {inv.vat.toLocaleString()}
                             </td>
-                            <td style={{ fontWeight: '700', color: 'var(--accent-green)' }}>R {inv.totalAmount.toLocaleString()}</td>
+                            <td className="price-cell" style={{ color: 'var(--accent-green)' }}>R {inv.totalAmount.toLocaleString()}</td>
                             <td>
-                              <span className={inv.status === 'settled' ? 'badge badge-won' : 'badge badge-live'} style={{ textTransform: 'none' }}>
-                                {inv.status === 'settled' ? '✅ Settled & Transferred' : '⏳ Awaiting Buyer Payment'}
+                              <span className={inv.status === 'settled' ? 'badge badge-won' : 'badge badge-live'} style={{ textTransform: 'none', textAlign: 'center', display: 'inline-flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
+                                {inv.status === 'settled' ? 'Settled & Transferred' : 'Awaiting Buyer Payment'}
                               </span>
                             </td>
                             <td>
@@ -565,7 +566,7 @@ export default function Dashboard() {
                                 onClick={() => setSelectedInvoice(inv)}
                                 className="btn btn-secondary btn-sm"
                               >
-                                📄 View PDF
+                                PDF
                               </button>
                             </td>
                           </tr>
@@ -639,7 +640,9 @@ export default function Dashboard() {
 
             {/* Invoice Tracker Ledger */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>🛡️ Invoice Ledger & Commission Auditor</h2>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center' }}>
+                <span className="emoji-icon">🛡️</span> Invoice Ledger & Commission Auditor
+              </h2>
               {invoices.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>No invoices have been recorded yet.</p>
               ) : (
@@ -650,7 +653,7 @@ export default function Dashboard() {
                         <th>Invoice ID</th>
                         <th>Type</th>
                         <th>Recipient</th>
-                        <th>Auction Lot</th>
+                        <th style={{ minWidth: '160px' }}>Auction Lot</th>
                         <th>Final Price</th>
                         <th>Commission / Fee</th>
                         <th>VAT</th>
@@ -662,37 +665,66 @@ export default function Dashboard() {
                     <tbody>
                       {invoices.map((inv) => {
                         const isBuyer = inv.invoiceType === 'buyer_invoice';
+                        const normalizedStatus = (inv.status || '').toLowerCase().replace(/_/g, ' ');
+
+                        let statusBadge;
+                        if (normalizedStatus.includes('paid') || normalizedStatus.includes('settled')) {
+                          statusBadge = (
+                            <span className="badge badge-won" style={{ textTransform: 'none', textAlign: 'center', display: 'inline-flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
+                              Paid & Settled
+                            </span>
+                          );
+                        } else if (normalizedStatus.includes('pending') || normalizedStatus.includes('waiting') || normalizedStatus.includes('awaiting')) {
+                          statusBadge = (
+                            <span className="badge badge-live" style={{ textTransform: 'none', textAlign: 'center', display: 'inline-flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
+                              Awaiting Buyer Payment
+                            </span>
+                          );
+                        } else if (normalizedStatus.includes('unpaid')) {
+                          statusBadge = (
+                            <span className="badge" style={{ background: 'rgba(244, 63, 94, 0.15)', color: 'var(--accent-rose)', border: '1px solid rgba(244, 63, 94, 0.3)', textTransform: 'none', textAlign: 'center', display: 'inline-flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
+                              Unpaid
+                            </span>
+                          );
+                        } else {
+                          statusBadge = (
+                            <span className="badge badge-closed" style={{ textTransform: 'none', textAlign: 'center', display: 'inline-flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
+                              {normalizedStatus}
+                            </span>
+                          );
+                        }
+
+                        // Clean recipient name without duplicate role
+                        const rawName = isBuyer ? inv.buyerName : inv.sellerName;
+                        const cleanName = rawName ? rawName.replace(/\s*\((Buyer|Seller)\)/gi, '') : 'User';
+
                         return (
                           <tr key={inv.id}>
                             <td><code>{inv.id}</code></td>
                             <td>
                               <span className={`badge ${isBuyer ? 'badge-won' : 'badge-active'}`} style={{ fontSize: '0.7rem' }}>
-                                {isBuyer ? 'Buyer' : 'Seller'}
+                                {isBuyer ? 'BUYER' : 'SELLER'}
                               </span>
                             </td>
-                            <td>{isBuyer ? inv.buyerName : inv.sellerName}</td>
-                            <td>{inv.auctionTitle}</td>
-                            <td>R {inv.finalBidPrice.toLocaleString()}</td>
-                            <td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{cleanName}</td>
+                            <td style={{ maxWidth: '180px', whiteSpace: 'normal', fontSize: '0.9rem' }}>{inv.auctionTitle}</td>
+                            <td className="price-cell">R {inv.finalBidPrice.toLocaleString()}</td>
+                            <td className="price-cell">
                               R {inv.commission.toLocaleString()} 
                               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '0.25rem' }}>
                                 ({( (isBuyer ? inv.appliedBuyerRate : inv.appliedSellerRate) * 100).toFixed(1)}%)
                               </span>
                             </td>
-                            <td>R {inv.vat.toLocaleString()}</td>
-                            <td style={{ fontWeight: '700', color: isBuyer ? 'var(--accent-gold)' : 'var(--accent-green)' }}>R {inv.totalAmount.toLocaleString()}</td>
-                            <td>
-                              <span className={(inv.status === 'paid' || inv.status === 'settled') ? 'badge badge-won' : 'badge badge-live'} style={{ textTransform: 'none' }}>
-                                {inv.status}
-                              </span>
-                            </td>
+                            <td className="price-cell">R {inv.vat.toLocaleString()}</td>
+                            <td className="price-cell" style={{ color: isBuyer ? 'var(--accent-gold)' : 'var(--accent-green)' }}>R {inv.totalAmount.toLocaleString()}</td>
+                            <td>{statusBadge}</td>
                             <td>
                               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                 {inv.status === 'unpaid' && isBuyer && (
                                   <button 
                                     onClick={() => handleInvoicePayment(inv.id)}
                                     className="btn btn-primary btn-sm"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
+                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
                                   >
                                     Mark Paid
                                   </button>

@@ -31,6 +31,7 @@ export default function AdminCommissionRatesModal({ onClose }) {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchRatesHistory();
   }, []);
 
@@ -177,7 +178,7 @@ export default function AdminCommissionRatesModal({ onClose }) {
                     </div>
                     {record.note && (
                       <div style={{ fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--text-muted)', borderTop: '1px solid var(--border-color)', paddingTop: '0.25rem', marginTop: '0.25rem' }}>
-                        "{record.note}"
+                        &quot;{record.note}&quot;
                       </div>
                     )}
                   </div>

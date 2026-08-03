@@ -9,6 +9,7 @@ export default function ThemeToggle() {
   useEffect(() => {
     // Determine initial theme on client mount
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(currentTheme);
     setMounted(true);
   }, []);

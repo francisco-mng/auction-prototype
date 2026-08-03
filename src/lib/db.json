@@ -67,8 +67,8 @@
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-07-05T20:09:04.354Z",
-      "endTime": "2026-07-05T20:24:04.354Z",
+      "startTime": "2026-07-31T15:00:00.000Z",
+      "endTime": "2026-08-02T15:00:00.000Z",
       "sellerId": "seller_1",
       "status": "active",
       "autoBids": []
@@ -83,8 +83,8 @@
       "currentBid": 0,
       "highBidder": null,
       "bids": [],
-      "startTime": "2026-07-05T20:09:04.354Z",
-      "endTime": "2026-07-05T21:09:04.354Z",
+      "startTime": "2026-07-31T15:00:00.000Z",
+      "endTime": "2026-08-02T15:00:00.000Z",
       "sellerId": "seller_1",
       "status": "active",
       "autoBids": []
@@ -121,10 +121,10 @@
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-07-05T20:09:04.354Z",
-      "endTime": "2026-07-05T20:11:04.354Z",
+      "startTime": "2026-08-02T10:27:06.550Z",
+      "endTime": "2026-08-02T10:29:06.550Z",
       "sellerId": "seller_1",
-      "status": "closed",
+      "status": "active",
       "autoBids": []
     },
     {
@@ -141,26 +141,26 @@
           "userId": "buyer_1",
           "userName": "John Doe (Buyer)",
           "amount": 6000,
-          "timestamp": "2026-07-05T19:09:04.354Z",
+          "timestamp": "2026-08-02T09:27:06.550Z",
           "isAutoBid": false
         },
         {
           "userId": "buyer_2",
           "userName": "Jane Smith (Buyer)",
           "amount": 8000,
-          "timestamp": "2026-07-05T19:39:04.354Z",
+          "timestamp": "2026-08-02T09:57:06.550Z",
           "isAutoBid": false
         },
         {
           "userId": "buyer_1",
           "userName": "John Doe (Buyer)",
           "amount": 11500,
-          "timestamp": "2026-07-05T19:59:04.354Z",
+          "timestamp": "2026-08-02T10:17:06.550Z",
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-07-05T18:09:04.354Z",
-      "endTime": "2026-07-05T20:09:03.354Z",
+      "startTime": "2026-08-02T08:27:06.550Z",
+      "endTime": "2026-08-02T10:27:05.550Z",
       "sellerId": "seller_1",
       "status": "closed",
       "autoBids": []
@@ -179,21 +179,7 @@
       "vat": 172.5,
       "totalAmount": 12822.5,
       "status": "unpaid",
-      "createdAt": "2026-07-05T20:09:03.354Z"
-    },
-    {
-      "id": "INV-1002",
-      "auctionId": "lot-103",
-      "auctionTitle": "Smart Home Security Kit (8 Cameras)",
-      "buyerId": "buyer_1",
-      "buyerName": "John Doe (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 1200,
-      "commission": 120,
-      "vat": 18,
-      "totalAmount": 1338,
-      "status": "unpaid",
-      "createdAt": "2026-07-05T20:11:26.749Z"
+      "createdAt": "2026-08-02T10:27:05.550Z"
     }
   ],
   "watchlists": {

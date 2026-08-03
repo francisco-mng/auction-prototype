@@ -71,4 +71,6 @@ publish/
 .DS_Store
 Thumbs.db
 *.pem
+# Testing & Output
 coverage/
+test_screenshots/

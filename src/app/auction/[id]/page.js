@@ -54,6 +54,7 @@ export default function AuctionDetail({ params }) {
   // Flash card on bid updates
   useEffect(() => {
     if (lot?.currentBid) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFlashUpdate(true);
       const timer = setTimeout(() => setFlashUpdate(false), 1500);
       return () => clearTimeout(timer);
@@ -63,6 +64,7 @@ export default function AuctionDetail({ params }) {
   // Set default bid amount on load or price update
   useEffect(() => {
     if (minRequiredBid) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBidAmount(minRequiredBid.toString());
       setAutoBidAmount((minRequiredBid + minInc).toString());
     }
@@ -223,7 +225,7 @@ export default function AuctionDetail({ params }) {
                   ⚠️ Platform Commissions Notice
                 </h4>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
-                  A **10% Buyer's Commission** plus **15% VAT on the commission** is added to the final bidding price. Total commission = 11.5% of the final bid. Collection or courier services can be arranged upon invoice settlement.
+                  A **10% Buyer&apos;s Commission** plus **15% VAT on the commission** is added to the final bidding price. Total commission = 11.5% of the final bid. Collection or courier services can be arranged upon invoice settlement.
                 </p>
               </div>
             </div>

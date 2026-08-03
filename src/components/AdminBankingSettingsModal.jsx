@@ -16,12 +16,6 @@ export default function AdminBankingSettingsModal({ isOpen, onClose }) {
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchBankingSettings();
-    }
-  }, [isOpen]);
-
   const fetchBankingSettings = async () => {
     setLoading(true);
     setError(null);
@@ -44,6 +38,13 @@ export default function AdminBankingSettingsModal({ isOpen, onClose }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      fetchBankingSettings();
+    }
+  }, [isOpen]);
 
   const handleSave = async (e) => {
     e.preventDefault();
