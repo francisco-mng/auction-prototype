@@ -3,12 +3,11 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 export default defineConfig({
-  plugins: [react()],
-  esbuild: {
-    loader: 'jsx',
-    include: /src\/.*\.jsx?$/,
-    exclude: [],
-  },
+  plugins: [
+    react({
+      include: /\.(jsx|js)$/,
+    })
+  ],
   test: {
     environment: 'jsdom',
     globals: true,

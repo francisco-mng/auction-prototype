@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useCallback } from 'react'
 import { HubConnectionBuilder } from '@microsoft/signalr';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-const AuctionContext = createContext(null);
+export const AuctionContext = createContext(null);
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export function AuctionProvider({ children }) {
@@ -58,11 +58,9 @@ export function AuctionProvider({ children }) {
 
     // Listen for live bids
     connection.on('ReceiveBid', (data) => {
-      // Invalidate queries so TanStack Query background-refetches
       queryClient.invalidateQueries({ queryKey: ['auctions'] });
       queryClient.invalidateQueries({ queryKey: ['auctions', data.auctionId] });
 
-      // Direct in-memory cache update for instant UI feedback
       queryClient.setQueryData(['auctions'], (old) => {
         if (!old) return old;
         return {
@@ -256,8 +254,8 @@ export function AuctionProvider({ children }) {
     await refetchInvoices();
   }, [refetchAuctions, refetchInvoices]);
 
-  return (
-    <AuctionContext.Provider value={{
+  return React.createElement(AuctionContext.Provider, {
+    value: {
       listings,
       currentUser,
       allUsers,
@@ -273,10 +271,8 @@ export function AuctionProvider({ children }) {
       payInvoice,
       resetDb,
       refreshData
-    }}>
-      {children}
-    </AuctionContext.Provider>
-  );
+    }
+  }, children);
 }
 
 export function useAuctions() {
