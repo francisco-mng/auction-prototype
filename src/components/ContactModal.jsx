@@ -1,8 +1,16 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export default function ContactModal({ isOpen, onClose }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -15,9 +23,9 @@ export default function ContactModal({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
+  const modalContent = (
     <div 
       className="modal-backdrop"
       onClick={(e) => {
@@ -27,14 +35,15 @@ export default function ContactModal({ isOpen, onClose }) {
         position: 'fixed',
         top: 0,
         left: 0,
-        right: 0,
-        bottom: 0,
+        width: '100vw',
+        height: '100vh',
         background: 'rgba(0,0,0,0.75)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: 1000,
-        padding: '1rem',
+        zIndex: 9999,
+        padding: '1.5rem',
+        boxSizing: 'border-box',
       }}
       role="dialog"
       aria-modal="true"
@@ -45,11 +54,15 @@ export default function ContactModal({ isOpen, onClose }) {
         style={{
           width: '100%',
           maxWidth: '600px',
+          maxHeight: '85vh',
+          overflowY: 'auto',
+          margin: 'auto',
           padding: '2rem',
           background: 'var(--bg-secondary)',
           borderRadius: 'var(--radius-lg)',
           border: '1px solid var(--border-color)',
           position: 'relative',
+          boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
         }}
       >
         <button
@@ -126,4 +139,6 @@ export default function ContactModal({ isOpen, onClose }) {
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }
