@@ -701,28 +701,55 @@ export default function Dashboard() {
                         </td>
                         <td>{usr.hasLatePayments ? '⚠️ Yes' : 'Clean'}</td>
                         <td>
-                          {(usr.accountStatus === 'Banned' || usr.accountStatus === 'PendingAdminReinstatement' || usr.hasLatePayments) && (
-                            <button
-                              onClick={async () => {
-                                try {
-                                  const res = await fetch(`http://localhost:5000/api/admin/users/${usr.id}/reinstate`, { method: 'POST' });
-                                  const data = await res.json();
-                                  if (res.ok) {
-                                    alert(`Account for ${usr.name} reinstated successfully!`);
-                                    window.location.reload();
-                                  } else {
-                                    alert(data.error || 'Failed to reinstate account');
+                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            {(usr.accountStatus === 'Banned' || usr.accountStatus === 'PendingAdminReinstatement' || usr.hasLatePayments) && (
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    const res = await fetch(`http://localhost:5000/api/admin/users/${usr.id}/reinstate`, { method: 'POST' });
+                                    const data = await res.json();
+                                    if (res.ok) {
+                                      alert(`Account for ${usr.name} reinstated successfully!`);
+                                      window.location.reload();
+                                    } else {
+                                      alert(data.error || 'Failed to reinstate account');
+                                    }
+                                  } catch (err) {
+                                    alert('Error calling reinstatement endpoint');
                                   }
-                                } catch (err) {
-                                  alert('Error calling reinstatement endpoint');
-                                }
-                              }}
-                              className="btn btn-primary btn-sm"
-                              style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
-                            >
-                              🛡️ Reinstate Account
-                            </button>
-                          )}
+                                }}
+                                className="btn btn-primary btn-sm"
+                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
+                              >
+                                🛡️ Reinstate Account
+                              </button>
+                            )}
+
+                            {usr.role !== 'admin' && !usr.isAdmin && usr.accountStatus === 'Approved' && (
+                              <button
+                                onClick={async () => {
+                                  if (confirm(`Promote ${usr.name} to Administrator? Bidding capabilities will be restricted for conflict of interest protection.`)) {
+                                    try {
+                                      const res = await fetch(`http://localhost:5000/api/admin/users/${usr.id}/promote-admin`, { method: 'POST' });
+                                      const data = await res.json();
+                                      if (res.ok) {
+                                        alert(`User ${usr.name} promoted to Administrator successfully!`);
+                                        window.location.reload();
+                                      } else {
+                                        alert(data.error || 'Failed to promote user');
+                                      }
+                                    } catch (err) {
+                                      alert('Error promoting user to admin');
+                                    }
+                                  }
+                                }}
+                                className="btn btn-secondary btn-sm"
+                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
+                              >
+                                ⭐ Promote to Admin
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

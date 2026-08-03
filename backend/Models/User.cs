@@ -23,6 +23,7 @@ public class User
     public string? AccountHolder { get; set; }
     public string? AccountNumber { get; set; }
     public string? CellPhoneNumber { get; set; }
+    public string? Address { get; set; }
 
     public ICollection<CertifiedDocument> Documents { get; set; } = new List<CertifiedDocument>();
     public ICollection<SellerAgreement> SellerAgreements { get; set; } = new List<SellerAgreement>();

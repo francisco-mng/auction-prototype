@@ -1,14 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuctions } from '@/context/AuctionContext';
 import ThemeToggle from './ThemeToggle';
+import RegisterUserModal from './RegisterUserModal';
 
 export default function Header() {
   const pathname = usePathname();
   const { currentUser, allUsers, watchlist, switchUser, resetDb } = useAuctions();
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   const handleUserChange = (e) => {
     switchUser(e.target.value);
@@ -29,21 +31,20 @@ export default function Header() {
               color: pathname === '/' ? 'var(--accent-gold)' : 'var(--text-secondary)'
             }}
           >
-            Auctions
+            🏠 Home
           </Link>
           <Link 
-            href="/dashboard" 
+            href="/dashboard?tab=buyer" 
             style={{ 
-              fontWeight: pathname === '/dashboard' ? '700' : '500',
-              color: pathname === '/dashboard' ? 'var(--accent-gold)' : 'var(--text-secondary)'
+              fontWeight: pathname.includes('/dashboard') ? '700' : '500',
+              color: pathname.includes('/dashboard') ? 'var(--accent-gold)' : 'var(--text-secondary)'
             }}
           >
-            Dashboard
+            📊 Dashboard
           </Link>
         </nav>
 
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          {/* Theme Toggle Button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <ThemeToggle />
 
           {/* Watchlist Counter */}
@@ -52,6 +53,15 @@ export default function Header() {
               👁️ Watchlist ({watchlist.length})
             </Link>
           )}
+
+          {/* Register Account Button */}
+          <button
+            onClick={() => setShowRegisterModal(true)}
+            className="btn btn-primary btn-sm"
+            style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+          >
+            ➕ Register
+          </button>
 
           {/* Database Reset Button */}
           <button 
@@ -91,6 +101,14 @@ export default function Header() {
           </div>
         </div>
       </div>
+
+      <RegisterUserModal
+        isOpen={showRegisterModal}
+        onClose={() => setShowRegisterModal(false)}
+        onUserRegistered={() => {
+          window.location.reload();
+        }}
+      />
     </header>
   );
 }

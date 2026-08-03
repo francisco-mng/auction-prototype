@@ -527,6 +527,65 @@ api.MapGet("/users", async (AuctionDbContext db) =>
     });
 });
 
+// 7b. POST /api/auth/register - Public User Account Registration (Unified Trader Account)
+api.MapPost("/auth/register", async (AuctionSystem.Api.DTOs.RegisterUserRequest request, AuctionDbContext db) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.IdNumber))
+    {
+        return Results.BadRequest(new { error = "Full Name, Email Address, and SA ID Number are required." });
+    }
+
+    var existingEmail = await db.Users.AnyAsync(u => u.Email.ToLower() == request.Email.ToLower().Trim());
+    if (existingEmail)
+    {
+        return Results.BadRequest(new { error = "An account with this email address already exists." });
+    }
+
+    var newUser = new User
+    {
+        Id = Guid.NewGuid().ToString(),
+        Name = request.Name.Trim(),
+        Email = request.Email.ToLower().Trim(),
+        IdNumber = request.IdNumber.Trim(),
+        CellPhoneNumber = request.CellPhoneNumber?.Trim() ?? "",
+        Address = request.Address?.Trim(),
+        BankName = request.BankName?.Trim(),
+        AccountHolder = request.AccountHolder?.Trim(),
+        AccountNumber = request.AccountNumber?.Trim(),
+        Role = "trader",
+        IsBuyer = true,
+        IsSeller = false,
+        IsAdmin = false,
+        AccountStatus = "Approved",
+        IsAdminApproved = true,
+        IsDocumentCertified = true
+    };
+
+    db.Users.Add(newUser);
+    await db.SaveChangesAsync();
+
+    // Auto log in newly registered user
+    LiveConfig.CurrentUserId = newUser.Id;
+
+    return Results.Ok(new
+    {
+        success = true,
+        message = "User account registered successfully.",
+        user = new
+        {
+            id = newUser.Id,
+            name = newUser.Name,
+            email = newUser.Email,
+            role = newUser.Role,
+            idNumber = newUser.IdNumber,
+            isBuyer = newUser.IsBuyer,
+            isSeller = newUser.IsSeller,
+            isAdmin = newUser.IsAdmin,
+            accountStatus = newUser.AccountStatus
+        }
+    });
+});
+
 // 8. POST /api/users - Switch current simulated user
 api.MapPost("/users", async (SwitchUserRequest request, AuctionDbContext db) =>
 {
@@ -756,6 +815,27 @@ api.MapPost("/admin/users/{userId}/reinstate", async (string userId, AuctionDbCo
 
     await db.SaveChangesAsync();
     return Results.Ok(new { success = true, message = $"User {targetUser.Name} account reinstated successfully." });
+});
+
+// 15c. POST /api/admin/users/{userId}/promote-admin - Promote approved trader to Admin status (Admin only)
+api.MapPost("/admin/users/{userId}/promote-admin", async (string userId, AuctionDbContext db) =>
+{
+    var adminUser = await db.Users.FirstOrDefaultAsync(u => u.Id == LiveConfig.CurrentUserId);
+    if (adminUser?.Role != "admin")
+    {
+        return Results.Json(new { error = "Admin privileges required." }, statusCode: 403);
+    }
+
+    var targetUser = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+    if (targetUser == null) return Results.NotFound(new { error = "User not found" });
+
+    targetUser.Role = "admin";
+    targetUser.IsAdmin = true;
+    targetUser.IsBuyer = false; // Enforce Conflict of Interest protection
+    targetUser.IsSeller = true;
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { success = true, message = $"User {targetUser.Name} promoted to Administrator successfully." });
 });
 
 // 16. GET /api/settings/banking - Retrieve active system trust account and support settings

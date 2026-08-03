@@ -129,6 +129,12 @@ public class SellerQualificationService
             );
         }
 
+        if (!user.IsSeller)
+        {
+            user.IsSeller = true;
+            await _db.SaveChangesAsync();
+        }
+
         return new QualificationResult(
             CanSell: true,
             AccountApproved: true,
