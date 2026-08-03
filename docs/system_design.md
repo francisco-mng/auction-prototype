@@ -6,7 +6,7 @@ This document provides a detailed overview of the system architecture, data mode
 
 ## 1. High-Level Architectural Overview
 
-The application is structured as a decoupled full-stack application. The **Client Layer (Next.js / React)** communicates with the **Backend API Layer (ASP.NET Core Minimal APIs)** via HTTP REST endpoints for state mutations and establishes a persistent **SignalR WebSocket Connection** to receive real-time push notifications. Data persistence is managed using **Entity Framework Core** with a relational database (SQLite/PostgreSQL).
+The application is structured as a decoupled full-stack application. The Client Layer (Next.js / React) communicates with the **Backend API Layer (ASP.NET Core Minimal APIs)** via HTTP REST endpoints for state mutations and establishes a persistent **SignalR WebSocket Connection** to receive real-time push notifications. Data persistence is managed using **Entity Framework Core** with a relational database (SQLite/PostgreSQL).
 
 ### System Components & Data Flow
 
