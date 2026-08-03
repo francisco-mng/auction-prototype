@@ -20,6 +20,8 @@
   --accent-gold-glow: rgba(255, 255, 255, 0.1);
   --btn-primary-bg: #2B2B2B;    /* Dark charcoal for dark mode primary button */
   --btn-primary-text: #FFFFFF;  /* White text on dark button */
+  --btn-primary-hover-bg: #FFFFFF;  /* Light background on dark theme hover */
+  --btn-primary-hover-text: #000000;/* Black text on dark theme hover */
   
   --accent-green: #10b981;      /* Emerald Green for success & win states */
   --accent-green-hover: #059669;
@@ -76,6 +78,8 @@
   --accent-gold-glow: rgba(43, 43, 43, 0.1);
   --btn-primary-bg: #FFFFFF;    /* White for light mode primary button */
   --btn-primary-text: #2B2B2B;  /* Dark text on white button */
+  --btn-primary-hover-bg: #2B2B2B;  /* Dark background on light theme hover */
+  --btn-primary-hover-text: #ffffff;/* White text on light theme hover */
   
   --accent-green: #0f9f6e;      /* Green validation */
   --accent-green-hover: #0b7a53;
@@ -239,7 +243,8 @@ a:hover {
 }
 
 .btn-primary:hover {
-  background: var(--accent-gold-hover);
+  background: var(--btn-primary-hover-bg, var(--accent-gold-hover));
+  color: var(--btn-primary-hover-text);
   box-shadow: 0 6px 15px var(--accent-gold-glow);
 }
 

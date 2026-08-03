@@ -2,29 +2,55 @@
   "users": [
     {
       "id": "buyer_1",
-      "name": "John Doe (Buyer)",
+      "name": "John Doe",
       "email": "john@deals.co.za",
-      "role": "buyer",
-      "idNumber": "9001015012083"
+      "role": "trader",
+      "idNumber": "9001015012083",
+      "isBuyer": true,
+      "isSeller": true,
+      "accountStatus": "Approved"
     },
     {
       "id": "buyer_2",
-      "name": "Jane Smith (Buyer)",
+      "name": "Jane Smith",
       "email": "jane@deals.co.za",
-      "role": "buyer",
-      "idNumber": "9210155099081"
+      "role": "trader",
+      "idNumber": "9210155099081",
+      "isBuyer": true,
+      "isSeller": true,
+      "accountStatus": "Approved"
     },
     {
       "id": "seller_1",
-      "name": "Alice Vance (Seller)",
+      "name": "Alice Vance",
       "email": "alice@shop.co.za",
-      "role": "seller"
+      "role": "trader",
+      "idNumber": "8805205033087",
+      "isBuyer": true,
+      "isSeller": true,
+      "accountStatus": "Approved"
+    },
+    {
+      "id": "user_banned",
+      "name": "Bob Miller (Banned User)",
+      "email": "bob@banned.co.za",
+      "role": "trader",
+      "idNumber": "8503125011082",
+      "isBuyer": true,
+      "isSeller": false,
+      "accountStatus": "Banned",
+      "hasLatePayments": true,
+      "deactivationReason": "Permanent Ban: Unpaid buyer invoice INV-9901 overdue by 14 days."
     },
     {
       "id": "admin",
-      "name": "Platform Admin",
+      "name": "Platform Administrator",
       "email": "admin@auctionsystem.co.za",
-      "role": "admin"
+      "role": "admin",
+      "isBuyer": false,
+      "isSeller": true,
+      "isAdmin": true,
+      "accountStatus": "Approved"
     }
   ],
   "listings": [

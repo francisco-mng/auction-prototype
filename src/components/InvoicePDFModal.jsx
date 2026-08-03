@@ -30,7 +30,23 @@ export default function InvoicePDFModal({ invoice, onClose }) {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   if (!invoice) return null;
+
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget && onClose) {
+      onClose();
+    }
+  };
 
   const isBuyer = invoice.invoiceType === 'buyer_invoice';
 
@@ -259,7 +275,14 @@ export default function InvoicePDFModal({ invoice, onClose }) {
   };
 
   return (
-    <div className="modal-overlay" style={overlayStyle}>
+    <div
+      className="modal-overlay"
+      style={overlayStyle}
+      onClick={handleBackdropClick}
+      role="dialog"
+      aria-modal="true"
+      aria-label={isBuyer ? 'Tax Invoice Viewer' : 'Seller Payout Statement Viewer'}
+    >
       <div className="glass-panel modal-content printable-invoice-container" style={modalStyle}>
         
         {/* Printable area */}

@@ -108,4 +108,23 @@ describe('InvoicePDFModal Frontend Component', () => {
 
     expect(onCloseMock).toHaveBeenCalledTimes(1);
   });
+
+  it('invokes onClose callback when clicking outside modal on backdrop overlay', () => {
+    const onCloseMock = vi.fn();
+    render(<InvoicePDFModal invoice={mockBuyerInvoice} onClose={onCloseMock} />);
+
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(dialog);
+
+    expect(onCloseMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('invokes onClose callback when pressing Escape key', () => {
+    const onCloseMock = vi.fn();
+    render(<InvoicePDFModal invoice={mockBuyerInvoice} onClose={onCloseMock} />);
+
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+
+    expect(onCloseMock).toHaveBeenCalledTimes(1);
+  });
 });

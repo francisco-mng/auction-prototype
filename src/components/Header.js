@@ -47,7 +47,7 @@ export default function Header() {
           <ThemeToggle />
 
           {/* Watchlist Counter */}
-          {currentUser && currentUser.role === 'buyer' && (
+          {currentUser && currentUser.role !== 'admin' && currentUser.accountStatus !== 'Banned' && (
             <Link href="/dashboard?tab=buyer" className="badge badge-active" style={{ textTransform: 'none', display: 'flex', gap: '4px' }}>
               👁️ Watchlist ({watchlist.length})
             </Link>
@@ -69,7 +69,7 @@ export default function Header() {
 
           {/* User Switcher Dropdown */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Role:</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Account:</span>
             <select 
               value={currentUser?.id || ''} 
               onChange={handleUserChange}
@@ -84,7 +84,7 @@ export default function Header() {
             >
               {allUsers.map((user) => (
                 <option key={user.id} value={user.id}>
-                  {user.name} ({user.role.toUpperCase()})
+                  {user.name} ({user.accountStatus === 'PendingAdminReinstatement' ? 'DEBT PAID • PENDING REINSTATEMENT' : user.accountStatus === 'Banned' || user.hasLatePayments ? 'PERMANENTLY BANNED' : user.role === 'admin' ? 'ADMIN • SELLER' : 'BUYER / SELLER'})
                 </option>
               ))}
             </select>

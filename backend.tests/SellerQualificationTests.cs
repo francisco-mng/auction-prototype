@@ -73,7 +73,7 @@ public class SellerQualificationTests : IDisposable
 
         Assert.False(result.CanSell);
         Assert.True(result.HasLatePayments);
-        Assert.Contains("outstanding/late invoice payments", result.Reason);
+        Assert.Contains("banned", result.Reason, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -154,5 +154,30 @@ public class SellerQualificationTests : IDisposable
 
         Assert.False(result.CanSell);
         Assert.True(result.HasLatePayments);
+        Assert.Contains("banned", result.Reason, StringComparison.OrdinalIgnoreCase);
+
+        var updatedUser = await _db.Users.FindAsync("user_invoice_late");
+        Assert.Equal("Banned", updatedUser?.AccountStatus);
+    }
+
+    [Fact]
+    public async Task CheckQualification_PendingAdminReinstatement_BlocksSelling()
+    {
+        var user = new User
+        {
+            Id = "user_pending_reinstate",
+            Name = "Paid Debt User",
+            AccountStatus = "PendingAdminReinstatement",
+            IsDocumentCertified = true,
+            SubmittedSellerForm = true,
+            HasLatePayments = true
+        };
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+
+        var result = await _service.CheckQualificationAsync("user_pending_reinstate");
+
+        Assert.False(result.CanSell);
+        Assert.Contains("reinstatement", result.Reason, StringComparison.OrdinalIgnoreCase);
     }
 }

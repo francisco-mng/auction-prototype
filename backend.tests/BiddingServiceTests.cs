@@ -285,4 +285,144 @@ public class BiddingServiceTests : IDisposable
 
         Assert.Equal("Sellers cannot bid on their own items", ex.Message);
     }
+
+    [Fact]
+    public async Task PlaceBidAsync_BannedUser_ThrowsException()
+    {
+        var bannedUser = new User
+        {
+            Id = "banned_user_1",
+            Name = "Banned User",
+            AccountStatus = "Banned",
+            HasLatePayments = true
+        };
+        _db.Users.Add(bannedUser);
+
+        var lot = new Listing
+        {
+            Id = "lot-banned-test",
+            Title = "Banned Test Lot",
+            StartingBid = 500,
+            CurrentBid = 0,
+            StartTime = DateTime.UtcNow.AddMinutes(-10),
+            EndTime = DateTime.UtcNow.AddMinutes(10),
+            SellerId = "seller_1",
+            Status = "active"
+        };
+        _db.Listings.Add(lot);
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await _service.PlaceBidAsync("lot-banned-test", "banned_user_1", 500);
+        });
+
+        Assert.Contains("banned", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SetupAutoBidAsync_BannedUser_ThrowsException()
+    {
+        var bannedUser = new User
+        {
+            Id = "banned_user_2",
+            Name = "Banned User 2",
+            AccountStatus = "Banned",
+            HasLatePayments = true
+        };
+        _db.Users.Add(bannedUser);
+
+        var lot = new Listing
+        {
+            Id = "lot-banned-auto-test",
+            Title = "Banned Auto Test Lot",
+            StartingBid = 500,
+            CurrentBid = 0,
+            StartTime = DateTime.UtcNow.AddMinutes(-10),
+            EndTime = DateTime.UtcNow.AddMinutes(10),
+            SellerId = "seller_1",
+            Status = "active"
+        };
+        _db.Listings.Add(lot);
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await _service.SetupAutoBidAsync("lot-banned-auto-test", "banned_user_2", 1500);
+        });
+
+        Assert.Contains("banned", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task PlaceBidAsync_AdminUser_ThrowsConflictOfInterestException()
+    {
+        var adminUser = new User
+        {
+            Id = "admin_test_1",
+            Name = "Platform Admin Test",
+            Role = "admin",
+            IsAdmin = true,
+            IsBuyer = false,
+            IsSeller = true
+        };
+        _db.Users.Add(adminUser);
+
+        var lot = new Listing
+        {
+            Id = "lot-admin-test-1",
+            Title = "Admin Test Lot",
+            StartingBid = 500,
+            CurrentBid = 0,
+            StartTime = DateTime.UtcNow.AddMinutes(-10),
+            EndTime = DateTime.UtcNow.AddMinutes(10),
+            SellerId = "seller_1",
+            Status = "active"
+        };
+        _db.Listings.Add(lot);
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await _service.PlaceBidAsync("lot-admin-test-1", "admin_test_1", 500);
+        });
+
+        Assert.Contains("Conflict of Interest", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SetupAutoBidAsync_AdminUser_ThrowsConflictOfInterestException()
+    {
+        var adminUser = new User
+        {
+            Id = "admin_test_2",
+            Name = "Platform Admin Test 2",
+            Role = "admin",
+            IsAdmin = true,
+            IsBuyer = false,
+            IsSeller = true
+        };
+        _db.Users.Add(adminUser);
+
+        var lot = new Listing
+        {
+            Id = "lot-admin-test-2",
+            Title = "Admin Test Lot 2",
+            StartingBid = 500,
+            CurrentBid = 0,
+            StartTime = DateTime.UtcNow.AddMinutes(-10),
+            EndTime = DateTime.UtcNow.AddMinutes(10),
+            SellerId = "seller_1",
+            Status = "active"
+        };
+        _db.Listings.Add(lot);
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await _service.SetupAutoBidAsync("lot-admin-test-2", "admin_test_2", 1500);
+        });
+
+        Assert.Contains("Conflict of Interest", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
 }

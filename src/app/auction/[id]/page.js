@@ -349,7 +349,7 @@ export default function AuctionDetail({ params }) {
             {/* Interactive Forms */}
             {lot.status === 'active' ? (
               currentUser ? (
-                currentUser.role === 'buyer' ? (
+                (currentUser.role !== 'admin' && !currentUser.isAdmin && currentUser.accountStatus !== 'Banned' && !currentUser.hasLatePayments) ? (
                   <div>
                     {/* STANDARD BID FORM */}
                     <form onSubmit={handleBidSubmit} style={{ marginBottom: '1.5rem' }}>
@@ -462,16 +462,37 @@ export default function AuctionDetail({ params }) {
                       </form>
                     </div>
                   </div>
+                 ) : (currentUser.role === 'admin' || currentUser.isAdmin) ? (
+                  <div style={{ textAlign: 'center', padding: '1.25rem', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+                    <p style={{ fontSize: '0.95rem', color: 'var(--text-primary)', margin: 0, fontWeight: 'bold' }}>
+                      🛡️ Bidding Restricted (Admin Account)
+                    </p>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0 0' }}>
+                      Platform Administrators are prohibited from bidding to prevent conflicts of interest and maintain market integrity. Please use a separate personal trader account to participate as a buyer.
+                    </p>
+                  </div>
+                ) : currentUser.accountStatus === 'PendingAdminReinstatement' ? (
+                  <div style={{ textAlign: 'center', padding: '1.25rem', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: 'var(--radius-md)' }}>
+                    <p style={{ fontSize: '0.95rem', color: 'var(--accent-gold)', margin: 0, fontWeight: 'bold' }}>
+                      ⏳ Debt Settled — Pending Admin Reinstatement
+                    </p>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0 0' }}>
+                      Thank you for settling your outstanding invoice. Your account is currently under manual admin review for reinstatement. Bidding will be re-enabled once approved.
+                    </p>
+                  </div>
                 ) : (
-                  <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                      You are logged in as a <strong>{currentUser.role.toUpperCase()}</strong>. Switch to a Buyer role in the header selector to place bids.
+                  <div style={{ textAlign: 'center', padding: '1.25rem', background: 'rgba(244, 63, 94, 0.1)', border: '1px solid rgba(244, 63, 94, 0.3)', borderRadius: 'var(--radius-md)' }}>
+                    <p style={{ fontSize: '0.95rem', color: 'var(--accent-rose)', margin: 0, fontWeight: 'bold' }}>
+                      🚫 Account Permanently Banned
+                    </p>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0 0' }}>
+                      Bidding and auto-bidding are disabled due to overdue unpaid buyer invoices. Please settle your invoice in the Control Dashboard.
                     </p>
                   </div>
                 )
               ) : (
                 <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                  <p>Please select a buyer role in the top header selector to bid.</p>
+                  <p>Please select an active account in the top header selector to bid.</p>
                 </div>
               )
             ) : (

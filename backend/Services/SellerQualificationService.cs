@@ -55,29 +55,47 @@ public class SellerQualificationService
             .Where(i => i.BuyerId == userId && i.Status == "unpaid" && i.CreatedAt <= sevenDaysAgo)
             .AnyAsync();
 
-        if (overdueInvoices && !user.HasLatePayments)
+        if (overdueInvoices && (!user.HasLatePayments || user.AccountStatus != "Banned"))
         {
             user.HasLatePayments = true;
+            user.AccountStatus = "Banned";
+            user.DeactivationReason = "Permanent Ban: Unpaid buyer invoice past 7-day grace period.";
             await _db.SaveChangesAsync();
         }
 
-        bool accountApproved = user.AccountStatus == "Approved" && user.IsAdminApproved;
+        bool isBanned = user.AccountStatus == "Banned" || user.HasLatePayments;
+        bool accountApproved = user.AccountStatus == "Approved" && user.IsAdminApproved && !isBanned;
         bool documentsCertified = user.IsDocumentCertified || user.Documents.Any(d => d.Status == "Approved");
-        bool hasLatePayments = user.HasLatePayments;
+        bool hasLatePayments = isBanned;
         bool submittedSellerForm = user.SubmittedSellerForm || !string.IsNullOrEmpty(user.AccountNumber);
 
-        if (hasLatePayments)
+        if (user.AccountStatus == "PendingAdminReinstatement")
         {
             return new QualificationResult(
                 CanSell: false,
-                AccountApproved: accountApproved,
+                AccountApproved: false,
                 DocumentsCertified: documentsCertified,
                 HasLatePayments: true,
                 SubmittedSellerForm: submittedSellerForm,
                 BankName: user.BankName,
                 AccountHolder: user.AccountHolder,
                 AccountNumber: user.AccountNumber,
-                Reason: "Your account is on hold due to outstanding/late invoice payments. You cannot list items until invoices are settled."
+                Reason: "Debt settled. Account pending manual admin reinstatement review."
+            );
+        }
+
+        if (isBanned)
+        {
+            return new QualificationResult(
+                CanSell: false,
+                AccountApproved: false,
+                DocumentsCertified: documentsCertified,
+                HasLatePayments: true,
+                SubmittedSellerForm: submittedSellerForm,
+                BankName: user.BankName,
+                AccountHolder: user.AccountHolder,
+                AccountNumber: user.AccountNumber,
+                Reason: "Account permanently banned due to overdue unpaid buyer invoices (past 7-day grace period). Selling privileges are revoked."
             );
         }
 

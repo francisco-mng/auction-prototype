@@ -221,8 +221,12 @@ erDiagram
 
 1. **`USERS`**: Core user accounts.
    * `Id`: Primary Key (UUID/String).
-   * `Role`: Constrained to `'buyer'`, `'seller'`, or `'admin'`.
-   * `IdNumber`: Nullable (required only for buyers placing bids over certain thresholds or generating invoices).
+   * `Role`: Constrained to `'trader'` or `'admin'`. Represents unified user accounts.
+   * `IsBuyer`: Boolean (`true` for all accounts, enabling bidding, watching, and tax invoice viewing).
+   * `IsSeller`: Boolean (`true` for qualified seller accounts, enabling lot submission & payout statements).
+   * `IsAdmin`: Boolean (`true` for platform administrators).
+   * `AccountStatus`: String constrained to `'Approved'`, `'PendingDocumentSubmission'`, `'PendingAdminApproval'`, or `'Banned'`.
+   * `HasLatePayments`: Boolean flag indicating overdue buyer invoices (> 7 days unpaid). Overdue invoices trigger an automatic, permanent ban (`AccountStatus = 'Banned'`), disabling both bidding and selling capabilities across the platform.
 2. **`LISTINGS`**: Represents the items up for bidding.
    * `SellerId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
    * `HighBidderId`: Foreign Key referencing `USERS.Id` (Nullable, holds the winning bidder).

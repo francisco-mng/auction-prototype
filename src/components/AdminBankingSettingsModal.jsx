@@ -74,10 +74,34 @@ export default function AdminBankingSettingsModal({ isOpen, onClose }) {
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget && onClose) {
+      onClose();
+    }
+  };
+
   return (
-    <div className="modal-overlay" style={overlayStyle}>
+    <div
+      className="modal-overlay"
+      style={overlayStyle}
+      onClick={handleBackdropClick}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Platform Banking and Support Settings"
+    >
       <div className="glass-panel modal-content" style={modalStyle}>
         <div style={headerStyle}>
           <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)' }}>

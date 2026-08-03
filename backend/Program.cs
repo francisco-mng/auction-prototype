@@ -409,6 +409,14 @@ api.MapPost("/invoices", async (PayInvoiceRequest request, AuctionDbContext db, 
     invoice.Status = "paid";
     invoice.PaidAt = DateTime.UtcNow;
 
+    // Transition banned buyer to PendingAdminReinstatement upon paying invoice
+    var buyerUser = await db.Users.FirstOrDefaultAsync(u => u.Id == invoice.BuyerId);
+    if (buyerUser != null && buyerUser.AccountStatus == "Banned")
+    {
+        buyerUser.AccountStatus = "PendingAdminReinstatement";
+        buyerUser.DeactivationReason = "Debt Settled: All overdue invoices paid. Pending manual admin reinstatement review.";
+    }
+
     // Automatic payout settlement upon invoice payment
     Invoice? linkedPayout = null;
     if (invoice.InvoiceType == "buyer_invoice")
@@ -718,6 +726,38 @@ api.MapPost("/admin/users/{userId}/reject", async (string userId, RejectUserRequ
     return Results.Ok(new { success = true, message = $"User {user.Name} account rejected." });
 });
 
+// 15b. POST /api/admin/users/{userId}/reinstate - Manually reinstate a banned or pending reinstatement user (Admin only)
+api.MapPost("/admin/users/{userId}/reinstate", async (string userId, AuctionDbContext db) =>
+{
+    var adminUser = await db.Users.FirstOrDefaultAsync(u => u.Id == LiveConfig.CurrentUserId);
+    if (adminUser?.Role != "admin")
+    {
+        return Results.Json(new { error = "Admin privileges required." }, statusCode: 403);
+    }
+
+    var targetUser = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+    if (targetUser == null) return Results.NotFound(new { error = "User not found" });
+
+    // Validate no unpaid overdue invoices remain
+    var sevenDaysAgo = DateTime.UtcNow.AddDays(-7);
+    var overdueCount = await db.Invoices
+        .Where(i => i.BuyerId == userId && i.Status == "unpaid" && i.CreatedAt <= sevenDaysAgo)
+        .CountAsync();
+
+    if (overdueCount > 0)
+    {
+        return Results.BadRequest(new { error = $"Cannot reinstate user: {overdueCount} overdue unpaid invoice(s) exist. Outstanding debt must be paid first." });
+    }
+
+    targetUser.AccountStatus = "Approved";
+    targetUser.HasLatePayments = false;
+    targetUser.IsAdminApproved = true;
+    targetUser.DeactivationReason = null;
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { success = true, message = $"User {targetUser.Name} account reinstated successfully." });
+});
+
 // 16. GET /api/settings/banking - Retrieve active system trust account and support settings
 api.MapGet("/settings/banking", async (AuctionDbContext db) =>
 {
@@ -816,10 +856,11 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
 
     var users = new List<User>
     {
-        new User { Id = "buyer_1", Name = "John Doe (Buyer)", Email = "john@deals.co.za", Role = "buyer", IdNumber = "9001015012083", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "First National Bank", AccountHolder = "John Doe", AccountNumber = "62012345678" },
-        new User { Id = "buyer_2", Name = "Jane Smith (Buyer)", Email = "jane@deals.co.za", Role = "buyer", IdNumber = "9210155099081", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Standard Bank", AccountHolder = "Jane Smith", AccountNumber = "10987654321" },
-        new User { Id = "seller_1", Name = "Alice Vance (Seller)", Email = "alice@shop.co.za", Role = "seller", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Capitec Bank", AccountHolder = "Alice Vance", AccountNumber = "1543267890" },
-        new User { Id = "admin", Name = "Platform Admin", Email = "admin@auctionsystem.co.za", Role = "admin", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true }
+        new User { Id = "buyer_1", Name = "John Doe", Email = "john@deals.co.za", Role = "trader", IdNumber = "9001015012083", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "First National Bank", AccountHolder = "John Doe", AccountNumber = "62012345678" },
+        new User { Id = "buyer_2", Name = "Jane Smith", Email = "jane@deals.co.za", Role = "trader", IdNumber = "9210155099081", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Standard Bank", AccountHolder = "Jane Smith", AccountNumber = "10987654321" },
+        new User { Id = "seller_1", Name = "Alice Vance", Email = "alice@shop.co.za", Role = "trader", IdNumber = "8805205033087", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Capitec Bank", AccountHolder = "Alice Vance", AccountNumber = "1543267890" },
+        new User { Id = "user_banned", Name = "Bob Miller (Banned User)", Email = "bob@banned.co.za", Role = "trader", IdNumber = "8503125011082", IsBuyer = true, IsSeller = false, AccountStatus = "Banned", HasLatePayments = true, DeactivationReason = "Permanent Ban: Unpaid buyer invoice INV-9901 overdue by 14 days.", IsDocumentCertified = false, SubmittedSellerForm = false },
+        new User { Id = "admin", Name = "Platform Administrator", Email = "admin@auctionsystem.co.za", Role = "admin", IsBuyer = false, IsSeller = true, IsAdmin = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true }
     };
     db.Users.AddRange(users);
     await db.SaveChangesAsync();
@@ -950,11 +991,26 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
         AppliedSellerRate = 0.08m,
         AppliedVatRate = 0.15m,
         FinalBidPrice = finalBidPrice,
-        Commission = sellerFee,
-        Vat = sellerVat,
-        TotalAmount = sellerTotal,
         Status = "pending_buyer_payment",
         CreatedAt = DateTime.UtcNow.AddSeconds(-1)
+    });
+
+    db.Invoices.Add(new Invoice
+    {
+        Id = "INV-9901",
+        AuctionId = "lot-104",
+        BuyerId = "user_banned",
+        SellerId = "seller_1",
+        InvoiceType = "buyer_invoice",
+        AppliedBuyerRate = 0.10m,
+        AppliedSellerRate = 0.08m,
+        AppliedVatRate = 0.15m,
+        FinalBidPrice = 4500m,
+        Commission = 450m,
+        Vat = 67.50m,
+        TotalAmount = 5017.50m,
+        Status = "unpaid",
+        CreatedAt = DateTime.UtcNow.AddDays(-14)
     });
 
     db.Watchlists.AddRange(

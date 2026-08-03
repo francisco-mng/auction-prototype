@@ -33,7 +33,6 @@ export default function Dashboard() {
     if (currentUser) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (currentUser.role === 'admin') setActiveTab('admin');
-      else if (currentUser.role === 'seller') setActiveTab('seller');
       else setActiveTab('buyer');
     }
   }, [currentUser]);
@@ -129,10 +128,34 @@ export default function Dashboard() {
         <div>
           <h1 style={{ fontSize: '2rem' }}>Control Dashboard</h1>
           <p style={{ color: 'var(--text-secondary)' }}>
-            Logged in as: <strong>{currentUser?.name || 'Guest'}</strong> (Role: {currentUser?.role?.toUpperCase()})
+            Logged in as: <strong>{currentUser?.name || 'Guest'}</strong> ({currentUser?.accountStatus === 'Banned' || currentUser?.hasLatePayments ? 'PERMANENTLY BANNED' : currentUser?.role === 'admin' ? 'Unified Account: Admin & Seller (Bidding Restricted)' : 'Unified Account: Buyer & Seller'})
           </p>
         </div>
       </div>
+
+      {/* Permanent Ban Alert Banner */}
+      {(currentUser?.accountStatus === 'Banned' || currentUser?.hasLatePayments) && (
+        <div style={{ padding: '1.25rem', background: 'rgba(244, 63, 94, 0.15)', border: '1px solid rgba(244, 63, 94, 0.4)', borderRadius: 'var(--radius-md)', marginBottom: '2rem' }}>
+          <h3 style={{ color: 'var(--accent-rose)', margin: '0 0 0.5rem 0', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            🚫 Account Status: PERMANENTLY BANNED
+          </h3>
+          <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            {currentUser?.deactivationReason || 'Your account is permanently banned due to overdue unpaid buyer invoices past the 7-day grace period. All bidding, proxy auto-bidding, and lot listing capabilities are permanently disabled.'}
+          </p>
+        </div>
+      )}
+
+      {/* Pending Admin Reinstatement Alert Banner */}
+      {currentUser?.accountStatus === 'PendingAdminReinstatement' && (
+        <div style={{ padding: '1.25rem', background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.4)', borderRadius: 'var(--radius-md)', marginBottom: '2rem' }}>
+          <h3 style={{ color: 'var(--accent-gold)', margin: '0 0 0.5rem 0', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            ⏳ Account Status: DEBT SETTLED — PENDING ADMIN REINSTATEMENT
+          </h3>
+          <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            Thank you for settling your outstanding buyer invoice. Your payment has been received and verified. Your account is currently queued for manual administrator review to lift bidding and selling restrictions.
+          </p>
+        </div>
+      )}
 
       {/* Tabs Selector */}
       <div className="tabs-header">
@@ -635,6 +658,76 @@ export default function Dashboard() {
                 <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                   Subject to 48-hour profiles locks
                 </span>
+              </div>
+            </div>
+
+            {/* Account Moderation & Reinstatement Manager */}
+            <div className="glass-panel" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                🛡️ Account Moderation & Reinstatement Manager
+              </h2>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="custom-table">
+                  <thead>
+                    <tr>
+                      <th>User ID</th>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Account Status</th>
+                      <th>Late Payments</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allUsers.map((usr) => (
+                      <tr key={usr.id}>
+                        <td><code>{usr.id}</code></td>
+                        <td style={{ fontWeight: '600' }}>{usr.name}</td>
+                        <td>{usr.email}</td>
+                        <td>
+                          {usr.accountStatus === 'Banned' ? (
+                            <span className="badge" style={{ background: 'rgba(244, 63, 94, 0.15)', color: 'var(--accent-rose)', border: '1px solid rgba(244, 63, 94, 0.3)', textTransform: 'none' }}>
+                              PERMANENTLY BANNED
+                            </span>
+                          ) : usr.accountStatus === 'PendingAdminReinstatement' ? (
+                            <span className="badge" style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-gold)', border: '1px solid rgba(245, 158, 11, 0.3)', textTransform: 'none' }}>
+                              DEBT PAID • PENDING REINSTATEMENT
+                            </span>
+                          ) : (
+                            <span className="badge badge-active" style={{ textTransform: 'none' }}>
+                              {usr.accountStatus || 'Approved'}
+                            </span>
+                          )}
+                        </td>
+                        <td>{usr.hasLatePayments ? '⚠️ Yes' : 'Clean'}</td>
+                        <td>
+                          {(usr.accountStatus === 'Banned' || usr.accountStatus === 'PendingAdminReinstatement' || usr.hasLatePayments) && (
+                            <button
+                              onClick={async () => {
+                                try {
+                                  const res = await fetch(`http://localhost:5000/api/admin/users/${usr.id}/reinstate`, { method: 'POST' });
+                                  const data = await res.json();
+                                  if (res.ok) {
+                                    alert(`Account for ${usr.name} reinstated successfully!`);
+                                    window.location.reload();
+                                  } else {
+                                    alert(data.error || 'Failed to reinstate account');
+                                  }
+                                } catch (err) {
+                                  alert('Error calling reinstatement endpoint');
+                                }
+                              }}
+                              className="btn btn-primary btn-sm"
+                              style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
+                            >
+                              🛡️ Reinstate Account
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 

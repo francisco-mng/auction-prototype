@@ -206,8 +206,14 @@ public class BiddingService
             if (user == null)
                 throw new InvalidOperationException("User not found");
 
-            if (user.HasLatePayments)
-                throw new InvalidOperationException("Your account is on hold due to outstanding late payments.");
+            if (user.IsAdmin || user.Role == "admin" || !user.IsBuyer)
+                throw new InvalidOperationException("Conflict of Interest: Platform Administrators are prohibited from bidding on auction lots. Please use a separate personal trader account to participate as a buyer.");
+
+            if (user.AccountStatus == "PendingAdminReinstatement")
+                throw new InvalidOperationException("Debt settled. Account pending manual admin reinstatement review before bidding is enabled.");
+
+            if (user.AccountStatus == "Banned" || user.HasLatePayments)
+                throw new InvalidOperationException("Account permanently banned due to overdue unpaid buyer invoices.");
 
             if (user.AccountStatus == "Deactivated" || user.AccountStatus == "Rejected")
                 throw new InvalidOperationException("Your account is not active.");
@@ -301,8 +307,11 @@ public class BiddingService
             if (user == null)
                 throw new InvalidOperationException("User not found");
 
-            if (user.HasLatePayments)
-                throw new InvalidOperationException("Your account is on hold due to outstanding late payments.");
+            if (user.IsAdmin || user.Role == "admin" || !user.IsBuyer)
+                throw new InvalidOperationException("Conflict of Interest: Platform Administrators are prohibited from bidding on auction lots. Please use a separate personal trader account to participate as a buyer.");
+
+            if (user.AccountStatus == "Banned" || user.HasLatePayments)
+                throw new InvalidOperationException("Account permanently banned due to overdue unpaid buyer invoices.");
 
             if (user.AccountStatus == "Deactivated" || user.AccountStatus == "Rejected")
                 throw new InvalidOperationException("Your account is not active.");
