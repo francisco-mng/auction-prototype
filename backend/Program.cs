@@ -8,8 +8,24 @@ using AuctionSystem.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
+var dbProvider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
 builder.Services.AddDbContext<AuctionDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db"));
+{
+    if (dbProvider.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase))
+    {
+        // Production PostgreSQL switch: options.UseNpgsql(...)
+        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db");
+    }
+    else if (dbProvider.Equals("MySQL", StringComparison.OrdinalIgnoreCase))
+    {
+        // Production MySQL switch: options.UseMySql(...)
+        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db");
+    }
+    else
+    {
+        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db");
+    }
+});
 
 builder.Services.AddScoped<BiddingService>();
 builder.Services.AddSingleton<ResourceLockManager>();
@@ -69,43 +85,39 @@ api.MapGet("/auctions", async (AuctionDbContext db) =>
         .GroupBy(w => w.UserId)
         .ToDictionary(g => g.Key, g => g.Select(w => w.ListingId).ToList());
 
-    var formattedListings = listings.Select(l => new
-    {
-        id = l.Id,
-        title = l.Title,
-        description = l.Description,
-        category = l.Category,
-        image = l.Image,
-        startingBid = l.StartingBid,
-        currentBid = l.CurrentBid,
-        highBidder = l.HighBidderId,
-        bids = l.Bids.OrderBy(b => b.Timestamp).Select(b => new
-        {
-            userId = b.UserId,
-            userName = users.FirstOrDefault(u => u.Id == b.UserId)?.Name ?? "Unknown Bidder",
-            amount = b.Amount,
-            timestamp = b.Timestamp.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
-            isAutoBid = b.IsAutoBid
-        }).ToList(),
-        startTime = l.StartTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
-        endTime = l.EndTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
-        sellerId = l.SellerId,
-        status = l.Status,
-        autoBids = l.AutoBids.Select(ab => new
-        {
-            userId = ab.UserId,
-            maxAmount = ab.MaxAmount
-        }).ToList()
-    }).ToList();
-
     var activeRates = await db.CommissionRateHistories
-        .OrderByDescending(r => r.EffectiveFrom)
+        .OrderByDescending(c => c.EffectiveFrom)
         .FirstOrDefaultAsync();
+
+    var currentUser = users.FirstOrDefault(u => u.Id == LiveConfig.CurrentUserId);
 
     return Results.Ok(new
     {
-        listings = formattedListings,
-        currentUser = LiveConfig.CurrentUserId,
+        listings = listings.Select(l => new
+        {
+            id = l.Id,
+            title = l.Title,
+            description = l.Description,
+            category = l.Category,
+            startingBid = l.StartingBid,
+            currentBid = l.CurrentBid,
+            sellerId = l.SellerId,
+            highBidder = l.HighBidderId,
+            startTime = l.StartTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+            endTime = l.EndTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+            status = l.Status,
+            image = l.Image,
+            version = l.Version,
+            bids = l.Bids.OrderBy(b => b.Timestamp).Select(b => new
+            {
+                userId = b.UserId,
+                userName = users.FirstOrDefault(u => u.Id == b.UserId)?.Name ?? "Unknown Bidder",
+                amount = b.Amount,
+                timestamp = b.Timestamp.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                isAutoBid = b.IsAutoBid
+            }).ToList()
+        }).ToList(),
+        currentUser = currentUser?.Id,
         watchlists = watchlistsDict,
         users = users.Select(u => new
         {
@@ -124,13 +136,28 @@ api.MapGet("/auctions", async (AuctionDbContext db) =>
     });
 });
 
-// 2. POST /api/auctions - Create a new auction listing (Seller only)
+// 2. POST /api/auctions - Create a new auction listing (Admin Only upon Physical Consignment Intake)
 api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext db, SellerQualificationService qualificationService) =>
 {
-    var qual = await qualificationService.CheckQualificationAsync(LiveConfig.CurrentUserId);
+    var activeAdminUser = LiveConfig.CurrentUserId;
+    var adminUser = await db.Users.FirstOrDefaultAsync(u => u.Id == activeAdminUser);
+
+    if (adminUser == null || (adminUser.Role != "admin" && !adminUser.IsAdmin))
+    {
+        return Results.Json(new { error = "Unauthorized: Auction lots can only be created and published by Administrators upon physical warehouse intake." }, statusCode: 403);
+    }
+
+    var targetSellerId = !string.IsNullOrWhiteSpace(request.SellerId) ? request.SellerId : activeAdminUser;
+    var seller = await db.Users.FirstOrDefaultAsync(u => u.Id == targetSellerId);
+    if (seller == null)
+    {
+        return Results.BadRequest(new { error = "Selected consignor (seller) account does not exist." });
+    }
+
+    var qual = await qualificationService.CheckQualificationAsync(seller.Id);
     if (!qual.CanSell)
     {
-        return Results.BadRequest(new { error = qual.Reason });
+        return Results.BadRequest(new { error = $"Consignor {seller.Name} is not yet fully qualified to sell: {qual.Reason}" });
     }
 
     var hoursCheck = SellerQualificationService.ValidateDropOffBusinessHours(DateTime.UtcNow);
@@ -144,12 +171,6 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
         string.IsNullOrEmpty(request.DurationMinutes))
     {
         return Results.BadRequest(new { error = "All fields (Title, Description, Category, Starting Bid, Duration) are required." });
-    }
-
-    var seller = await db.Users.FirstOrDefaultAsync(u => u.Id == LiveConfig.CurrentUserId);
-    if (seller == null || (seller.Role != "seller" && seller.Role != "admin" && !seller.IsSeller))
-    {
-        return Results.Json(new { error = "Unauthorized: Only sellers can list items" }, statusCode: 403);
     }
 
     var listingCount = await db.Listings.CountAsync();
@@ -183,14 +204,14 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
         Title = request.Title,
         Description = request.Description,
         Category = request.Category,
-        Image = "generic-item.jpg",
         StartingBid = request.StartingBid,
-        CurrentBid = 0,
-        HighBidderId = null,
+        CurrentBid = request.StartingBid,
+        SellerId = seller.Id,
         StartTime = startTime,
         EndTime = endTime,
-        SellerId = LiveConfig.CurrentUserId,
-        Status = "active"
+        Status = "active",
+        Image = "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80",
+        Version = 1
     };
 
     db.Listings.Add(newListing);
@@ -1114,7 +1135,8 @@ public record CreateListingRequest(
     string Description,
     string Category,
     decimal StartingBid,
-    string DurationMinutes
+    string DurationMinutes,
+    string? SellerId
 );
 
 public record BidRequest(

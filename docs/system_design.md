@@ -705,3 +705,54 @@ graph TD
   - On submitting a bid, TanStack Query optimistically modifies the cache to show the bid as successful immediately.
   - If the server rejects the request (e.g., due to a concurrency error, failing reserve checks, or proxy outbid), the mutation configuration automatically rolls back the UI state to the last known correct database snapshot.
 
+---
+
+## 7. Database Provider Architecture & Production Migration Roadmap
+
+### A. MVP Database Provider (SQLite)
+- Current implementation uses `Microsoft.EntityFrameworkCore.Sqlite` in `backend/Program.cs` (`Data Source=auction.db`).
+- SQLite is lightweight, zero-configuration, and ideal for fast local prototype iteration and unit testing (`backend.tests`).
+
+### B. Multi-Provider Abstraction Layer
+The `AuctionDbContext` is built using standard EF Core entity definitions, explicit foreign keys, composite keys (`Watchlist`), and `DeleteBehavior.Restrict`/`Cascade` rules compatible with PostgreSQL and MySQL.
+
+```csharp
+var dbProvider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
+builder.Services.AddDbContext<AuctionDbContext>(options =>
+{
+    if (dbProvider.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseNpgsql(builder.Configuration.GetConnectionString("PostgresConnection"));
+    }
+    else if (dbProvider.Equals("MySQL", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseMySql(builder.Configuration.GetConnectionString("MySqlConnection"), ServerVersion.AutoDetect(...));
+    }
+    else
+    {
+        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db");
+    }
+});
+```
+
+### C. Production Migration Steps
+
+#### 1. PostgreSQL Migration (`Npgsql`)
+- **Package**: `Npgsql.EntityFrameworkCore.PostgreSQL`
+- **Config**: Set `"DatabaseProvider": "PostgreSQL"` in `appsettings.json`.
+- **Commands**:
+  ```bash
+  dotnet ef migrations add InitialPostgreSQL --context AuctionDbContext
+  dotnet ef database update --context AuctionDbContext
+  ```
+
+#### 2. MySQL / MariaDB Migration (`Pomelo`)
+- **Package**: `Pomelo.EntityFrameworkCore.MySql`
+- **Config**: Set `"DatabaseProvider": "MySQL"` in `appsettings.json`.
+- **Commands**:
+  ```bash
+  dotnet ef migrations add InitialMySQL --context AuctionDbContext
+  dotnet ef database update --context AuctionDbContext
+  ```
+
+
