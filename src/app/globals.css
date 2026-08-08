@@ -6,6 +6,7 @@
   --bg-secondary: #1A1A1A;      /* Medium-dark section background */
   --bg-tertiary: #2B2B2B;       /* Pepper gray highlight block */
   --bg-card: rgba(255, 255, 255, 0.03);
+  --header-height: 70px;
   --bg-header: rgba(18, 18, 18, 0.85);
   
   --border-color: #2D2D2D;

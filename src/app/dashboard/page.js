@@ -834,15 +834,19 @@ export default function Dashboard() {
       )}
 
       {/* Admin Modals */}
-      <AdminCommissionRatesModal
-        isOpen={showAdminRates}
-        onClose={() => setShowAdminRates(false)}
-      />
+      {isAdmin && (
+        <>
+          <AdminCommissionRatesModal
+            isOpen={showAdminRates}
+            onClose={() => setShowAdminRates(false)}
+          />
 
-      <AdminBankingSettingsModal
-        isOpen={showAdminBanking}
-        onClose={() => setShowAdminBanking(false)}
-      />
+          <AdminBankingSettingsModal
+            isOpen={showAdminBanking}
+            onClose={() => setShowAdminBanking(false)}
+          />
+        </>
+      )}
 
       <SellerInformationSheetModal
         isOpen={showSellerSheet}

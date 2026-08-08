@@ -132,6 +132,12 @@ export function AuctionProvider({ children }) {
       queryClient.invalidateQueries({ queryKey: ['auctions'] });
     });
 
+    // Listen for live user banned updates
+    connection.on('UserBanned', () => {
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+    });
+
     connection.start()
       .then(() => console.log('Successfully connected to ASP.NET Core SignalR hub.'))
       .catch(err => console.error('SignalR connection failed: ', err));

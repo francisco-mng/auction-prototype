@@ -43,7 +43,9 @@ export default function ContactModal({ isOpen, onClose }) {
         justifyContent: 'center',
         zIndex: 9999,
         padding: '1.5rem',
+        paddingTop: 'calc(var(--header-height, 70px) + 1.5rem)',
         boxSizing: 'border-box',
+        overflowY: 'auto',
       }}
       role="dialog"
       aria-modal="true"

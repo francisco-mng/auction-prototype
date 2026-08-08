@@ -13,13 +13,11 @@ builder.Services.AddDbContext<AuctionDbContext>(options =>
 {
     if (dbProvider.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase))
     {
-        // Production PostgreSQL switch: options.UseNpgsql(...)
-        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db");
+        options.UseNpgsql(builder.Configuration.GetConnectionString("PostgresConnection") ?? throw new InvalidOperationException("Connection string 'PostgresConnection' not found."));
     }
     else if (dbProvider.Equals("MySQL", StringComparison.OrdinalIgnoreCase))
     {
-        // Production MySQL switch: options.UseMySql(...)
-        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=auction.db");
+        throw new NotSupportedException("MySQL provider requires Pomelo.EntityFrameworkCore.MySql package. Install it first.");
     }
     else
     {

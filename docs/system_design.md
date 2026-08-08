@@ -1,6 +1,8 @@
-# System Design & Architecture: Auction System Prototype
+# System Design & Architecture: Deals4Africa Commercial Liquidation Auction Platform
 
-This document provides a detailed overview of the system architecture, data models, workflows, and core business logic for the **Auction System Prototype** (a premium real-time liquidation auction platform).
+> **Status: Live MVP** — This document reflects the current implemented state of the system. The backend migration to ASP.NET Core Minimal APIs is complete. SQLite is the active database provider for the MVP. See Section 7 for the PostgreSQL/MySQL production migration roadmap.
+
+This document provides a detailed overview of the system architecture, data models, workflows, and core business logic for the **Deals4Africa Auction System** — a premium real-time commercial liquidation auction platform operating on an **Admin-Managed On-Site Physical Consignment Model**.
 
 ---
 
@@ -36,11 +38,11 @@ graph TD
 
 ## 2. Data Models & Database Schema
 
-The system state is currently persisted inside `src/lib/db.json` using a nested document model. To transition the application to a production-ready relational backend (e.g., PostgreSQL or SQL Server), we define both the logical JSON schema and the corresponding Entity-Relationship Diagram (ERD).
+Data is persisted using **Entity Framework Core** against a **SQLite** database (`backend/auction.db`) for the MVP. The schema is designed to be provider-agnostic — switching to PostgreSQL or MySQL requires only a config change and an EF migration command (see Section 7).
 
-### A. Logical Mock Schema (Document-Based JSON)
+### A. Historical Reference: Original JSON Mock Schema
 
-This diagram represents the nested JSON structure used in the current prototype:
+> **Note**: The `src/lib/db.json` document-based mock layer has been fully replaced by the ASP.NET Core EF Core backend. This section is kept as a historical reference of the original prototype structure.
 
 ```mermaid
 classDiagram
@@ -147,7 +149,6 @@ erDiagram
         string Description
         string Category
         string Image
-        decimal ReservePrice
         decimal StartingBid
         decimal CurrentBid
         string HighBidderId FK
@@ -223,10 +224,10 @@ erDiagram
    * `Id`: Primary Key (UUID/String).
    * `Role`: Constrained to `'trader'` or `'admin'`. Represents unified user accounts.
    * `IsBuyer`: Boolean (`true` for all accounts, enabling bidding, watching, and tax invoice viewing).
-   * `IsSeller`: Boolean (`true` for qualified seller accounts, enabling lot submission & payout statements).
+   * `IsSeller`: Boolean (`true` for qualified seller accounts, enabling consignment lot tracking & payout statements).
    * `IsAdmin`: Boolean (`true` for platform administrators).
-   * `AccountStatus`: String constrained to `'Approved'`, `'PendingDocumentSubmission'`, `'PendingAdminApproval'`, or `'Banned'`.
-   * `HasLatePayments`: Boolean flag indicating overdue buyer invoices (> 7 days unpaid). Overdue invoices trigger an automatic, permanent ban (`AccountStatus = 'Banned'`), disabling both bidding and selling capabilities across the platform.
+   * `AccountStatus`: String constrained to `'Approved'`, `'PendingDocumentSubmission'`, `'PendingAdminApproval'`, `'Banned'`, or `'PendingAdminReinstatement'`.
+   * `HasLatePayments`: Boolean flag. The `AuctionExpirationWorker` sweeps for `unpaid` invoices older than 7 days, sets this flag, and transitions `AccountStatus` to `'Banned'`. Settling debt triggers `'PendingAdminReinstatement'` pending manual admin review.
 2. **`LISTINGS`**: Represents the items up for bidding.
    * `SellerId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
    * `HighBidderId`: Foreign Key referencing `USERS.Id` (Nullable, holds the winning bidder).
@@ -244,7 +245,7 @@ erDiagram
    * `AuctionId`: Foreign Key referencing `LISTINGS.Id` (Cascade restrict).
    * `BuyerId`: Foreign Key referencing `USERS.Id` (Cascade restrict).
    * **Fulfillment, Transport & Logistics Policy**: Native transport dispatch is not provided by the platform. **Item delivery/transport to the warehouse must be organized and paid directly by the seller** during drop-off hours (Mon-Wed 08h00-17h00, Thu 08h00-12h00, Sat 08h00-14h00, Closed Fridays & Sundays). Likewise, **item collection or courier dispatch post auction close must be organized and paid directly by the winning buyer** within 7 business days post invoice settlement.
-   * **Admin-Managed On-Site Physical Consignment Model**: All auction listings are created and published exclusively by Administrators upon physical item inspection at the central warehouse. The Admin assigns the verified qualified trader (`SellerId`) as the consignor when publishing the lot.
+   * **Admin-Managed On-Site Physical Consignment Model**: All auction listings are created and published **exclusively by Administrators** via `POST /api/auctions` (403 Forbidden for non-admins). The Admin selects the verified qualified trader (`SellerId`) as the consignor upon physical warehouse intake. Sellers view their consigned lots and payout statements in read-only mode from their Seller Consignment Desk on `/dashboard`.
 6. **`WATCHLISTS`**: Many-to-many junction table linking users to watched listings.
    * `UserId` + `ListingId`: Composite Primary Key.
 
@@ -252,7 +253,7 @@ erDiagram
 
 ## 3. Core Business Logic & Algorithms
 
-All central business rules are implemented within [db.js](file:///d:/antigravity/auction%20prototype/src/lib/db.js).
+All central business rules are implemented in the backend services: [BiddingService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/BiddingService.cs), [AuctionExpirationWorker.cs](file:///d:/antigravity/auction%20prototype/backend/Services/AuctionExpirationWorker.cs), and [SellerQualificationService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/SellerQualificationService.cs).
 
 ### A. Dynamic Bid Increments
 Bidders cannot place arbitrary amounts; bids must satisfy the current bid plus a minimum increment dependent on the valuation of the lot. Calculated via `getMinIncrement(currentBid)`:
@@ -314,11 +315,12 @@ flowchart TD
 
 ---
 
-### E. Lazy Expiry & Invoice Generation
-Instead of running a heavy persistent background worker to close auctions, the system resolves listing expirations **lazily** inside `updateAuctionStatuses()`.
-1. Every GET/POST request going through [db.js](file:///d:/antigravity/auction%20prototype/src/lib/db.js) triggers a scan of the listings database.
-2. Any listing with a status of `active` whose `endTime` has elapsed is transitioned to `closed`.
-3. If there is an active `highBidder` and `currentBid > 0`, the system automatically computes commission fees and appends an `Invoice` object to the invoices table.
+### E. Background Expiry & Invoice Generation (Implemented)
+Auction expiry and invoice generation are handled by the **`AuctionExpirationWorker`** (`BackgroundService`), which runs continuously inside the ASP.NET Core host process.
+
+**Every 5 seconds, two sweeps run:**
+1. **Expired Listings Sweep**: Finds `active` listings with `EndTime <= DateTime.UtcNow`, closes them, computes buyer invoice + seller payout records using the active commission rates, persists them to the database, and broadcasts an `AuctionClosed` SignalR event to all connected clients.
+2. **Overdue Invoice Sweep** *(Plan 21)*: Finds `unpaid` invoices with `CreatedAt <= DateTime.UtcNow.AddDays(-7)`, sets `User.HasLatePayments = true`, transitions `AccountStatus` to `'Banned'`, and broadcasts a `UserBanned` SignalR event.
 
 #### Fee Calculation Formula
 $$\text{Commission} = \text{Final Bid Price} \times 0.10$$
@@ -332,76 +334,71 @@ $$\text{Total Amount} = \text{Final Bid Price} + \text{Commission} + \text{VAT}$
 ### Page Routes & Views
 
 1. **Home Page (`/`)**:
-   * Displays an interactive catalog of active and closed listings.
-   * Includes live status indicators, categorized filter buttons, and search inputs.
-   * Leverages the `CountdownTimer` component for live time updates.
-   * Shows user status badges ("Winning" vs "Outbid") on listings where the active user has participated.
+   * Interactive catalog of active and closed listings with search, category filters, and paginated grid (Items Per Page: 3/6/9/12/All).
+   * Live status indicators and user bid status badges ("Winning" / "Outbid").
+   * `CountdownTimer` component with sniper-alert glow (< 2 minutes remaining).
 2. **Auction Detail Page (`/auction/[id]`)**:
-   * Contains detailed lot listings, product descriptions, and a platform fee calculator.
-   * Displays a chronological audit log table of all placed bids (manual and automated proxy bids).
-   * Provides twin forms for submitting standard direct bids and setting up automated proxy bids.
-   * Emits live alert popups if sniper protection extensions are triggered.
+   * Lot details, product description, and real-time platform fee calculator.
+   * Chronological bid history audit log (manual + auto-proxy bids).
+   * Two-stage inline bid button + auto-bid form with min-increment quick chips.
+   * Live sniper protection alert banner.
+   * **RBAC Visual Locks**: 🔒 Conflict of Interest (admins cannot bid), 🔒 Account Moderation Lock (banned users), 🔒 Debt Settled — Pending Reinstatement.
 3. **Control Dashboard (`/dashboard`)**:
-   * Divided into three user-focused consoles:
-     * **Buyer Console**: Displays active watchlist lots, a summary of bid outcomes (won/winning/outbid), and outstanding invoices with simulated EFT payments.
-     * **Seller Desk**: A listing submission form enabling sellers to launch new lots with customized duration inputs (1 min, 3 min, 10 min, 24 hours).
-     * **Admin Settings**: A platform KPI dashboard displaying total revenue collected, outstanding accounts receivable, a ledger audit log of all system invoices, and database flush tools.
+   * **Buyer Console**: Active watchlist lots, bid outcome summary, outstanding invoices, Invoice PDF modal, EFT payment simulation.
+   * **Seller Consignment Desk**: Read-only consignment inventory and payout ledger for seller-consigned lots. Seller Information Sheet + digital signature form.
+   * **Admin Console** *(admin role only, 🔒 locked otherwise)*: KPI stats, lot creation form with Consignor (Seller) selector, user management, commission rate editor, banking settings, ledger audit log, database reset.
+4. **Registration Page (`/register`)**: Full registration form with auto-login redirect.
 
 ### Shared UI Components
-* **`Header.js`**: Houses global navigation, a user profile selector (role switcher), watchlist count badges, and system reset buttons.
-* **`ThemeToggle.js`**: Reads/writes custom dark-mode selectors to `localStorage` and toggles custom variables in `globals.css` with hydration safety.
-* **`CountdownTimer.js`**: Handles localized calculations of time remaining down to the second, rendering special styling classes and icons ("Ending soon" warning glow 🔥) if remaining time falls below 2 minutes.
+* **`Header.js`**: Global nav with `MY AUCTION ▼` dropdown, `[USER NAME] ▼` account menu, `CONTACT` modal trigger, `🧪 Simulator` prototype persona switcher, and `ThemeToggle`.
+* **`ThemeToggle.jsx`**: Dark/Light theme persistence via `localStorage` with hydration safety.
+* **`CountdownTimer.js`**: Time remaining with sniper-alert glow.
+* **`TwoStageInlineBidButton.js`**: Confirm-before-submit two-stage bid UX.
+* **`QuickIncrementChips.js`**: Fast bid amount increment chips (+R50, +R100, etc.).
+* **`ContactModal.jsx`**: Warehouse address, drop-off hours, support contacts. Portal-mounted to `document.body`.
+* **`InvoicePDFModal.jsx`**: Printable buyer tax invoice + seller payout statement PDF view.
+* **`AdminCommissionRatesModal.js`**: Commission rate editor + audit history (admin-only).
+* **`AdminBankingSettingsModal.jsx`**: Platform banking details editor (admin-only).
+* **`SellerInformationSheetModal.jsx`**: FICA document submission + digital signature canvas.
+* **`RegisterUserModal.jsx`**: Inline registration modal.
+* **`DigitalSignatureCanvas.jsx`**: HTML canvas signature input for seller agreement.
 
 ---
 
-## 5. Architectural Evaluation & Recommendations
+## 5. Architectural Status & Production Roadmap
 
-### Strengths
-* **Encapsulated Domain Logic**: Bidding restrictions, auto-bids, sniper protection, and invoice mathematics are unified in backend modules rather than scattered across API endpoints or UI actions.
-* **Synchronized State**: The client context polling strategy prevents stale client configurations by forcing fresh updates on critical mutations.
-* **Diagnostic Friendly**: Seed configuration controls (Reset DB) and flexible duration filters (1 min fast-close testing) provide rapid feedback for developers and testers.
+### Current State (MVP — Implemented)
 
-### Architectural Enhancements (ASP.NET Core Monolith Migration)
-The migration to ASP.NET Core Minimal APIs has directly resolved the prototype's core architectural bottlenecks:
+| Component | Status | Details |
+|---|---|---|
+| Relational DB (SQLite via EF Core) | ✅ Live | `backend/auction.db`, auto-migrated on startup |
+| ACID Transactions + OCC | ✅ Live | `Version` concurrency token on `Listings` table |
+| Real-time SignalR WebSockets | ✅ Live | `AuctionHub` broadcasts bid, close, and invoice events |
+| Background Expiration Worker | ✅ Live | `AuctionExpirationWorker` sweeps every 5 seconds |
+| Admin-Managed Consignment Listing | ✅ Live | `POST /api/auctions` (admin-only, 403 for traders) |
+| Seller Qualification Service | ✅ Live | FICA docs, banking, drop-off hours validation |
+| Role-Based Access Control (RBAC) | ✅ Live | Visual lock screens + backend 403 guards |
+| Multi-Provider DB Config (PostgreSQL/MySQL) | ⚠️ Stub | Config switch exists; real UseNpgsql() wiring pending Plan 21 |
+| Authentication (JWT / NextAuth) | ❌ Not started | Currently using `LiveConfig.CurrentUserId` prototype simulator |
+| Image Upload / Multi-Photo Gallery | ❌ Not started | Planned — Plan 22 |
+| Overdue Invoice Auto-Ban Sweep | ❌ Not started | Planned — Plan 21 |
 
-1. **Concurrency and Transaction Isolation (Resolved)**:
-   * Replaced synchronous filesystem I/O (`db.json`) with an ACID-compliant SQLite/PostgreSQL relational database via Entity Framework Core.
-   * Concurrent bid requests are synchronized using database transactions and Optimistic Concurrency Control (OCC) via `Version` checks, throwing structured `409 Conflict` responses on duplicate bid entry race conditions.
-2. **Real-time Push Notifications (Resolved)**:
-   * Short polling `/api/auctions` every 1.5 seconds has been replaced by a persistent **SignalR WebSocket connection**. The backend pushes bid updates, timeline extensions, and closing triggers immediately to all connected clients.
-3. **Continuous Background Sweeps (Resolved)**:
-   * Auction expirations and invoice generation no longer run lazily on database requests. An active background worker (`AuctionExpirationWorker`) polls the database every 5 seconds, closes expired listings, computes invoice values, and notifies clients in real time.
-4. **Decoupled API Routing**:
-   * Fully isolated the frontend and backend architectures, allowing independent scaling of Web API endpoints and the Next.js React UI application.
+### Production Roadmap (Remaining)
 
-### Remaining Production Roadmap Recommendations
-
-```mermaid
-gantt
-    title Transitioning to Production Roadmap
-    dateFormat  YYYY-MM-DD
-    section Phase 1: Database
-    Migrate to MongoDB/Postgres :active, p1, 2026-07-02, 7d
-    Implement ACID Transactions :p2, after p1, 4d
-    section Phase 2: Live Sync
-    Integrate WebSockets / SSE :p3, 2026-07-09, 6d
-    section Phase 3: Auth & Security
-    NextAuth.js Integration    :p4, 2026-07-13, 5d
-    section Phase 4: Workers
-    Add Redis + BullMQ Background Worker :p5, 2026-07-16, 5d
-```
-
-1. **Database Migration**:
-   * Migrate from `db.json` to a transactional database (e.g., **PostgreSQL** or **MongoDB**).
-   * Utilize database transactions (`SELECT ... FOR UPDATE` or atomic document modifications) when executing `placeBid` logic to block simultaneous race conditions.
-2. **Real-time Engine**:
-   * Replace short-polling with **WebSockets** (using Socket.io) or **Server-Sent Events (SSE)**.
-   * Broadcast updates to clients only when listing fields actually change, reducing API server loads by over 95%.
-3. **Robust Expiration Handlers**:
-   * Replace lazy status updates with scheduled events using a message queue like **Redis + BullMQ** or a cron scheduler.
-   * When an auction is published, register an execution event scheduled at `endTime` to cleanly close the listing and email invoices immediately.
-4. **Secure User Session State**:
-   * Replace the simulation user switcher with **NextAuth.js** (Auth.js) combined with cryptographically signed session tokens.
+1. **PostgreSQL Migration** (Plan 24):
+   * Wire `UseNpgsql()` in `Program.cs` (already planned in Plan 21).
+   * Generate EF migrations: `dotnet ef migrations add InitialPostgres`.
+   * Update connection string in `appsettings.json`.
+2. **Image Storage** (Plan 22):
+   * MVP: Serve uploaded images from `backend/wwwroot/uploads/` as static files.
+   * Production: Migrate to Azure Blob Storage, AWS S3, or Cloudflare R2.
+3. **Secure Authentication** (Plan 25):
+   * Backend: Replace `LiveConfig.CurrentUserId` with JWT Bearer token validation.
+   * Frontend: Integrate **NextAuth.js** for session management.
+4. **Email Notifications** (Future):
+   * Trigger invoice emails on auction close (SMTP or SendGrid).
+5. **Redis Distributed Locks** (Future):
+   * Replace in-memory `ResourceLockManager` with Redis-backed `RedLock.net` for multi-instance deployment safety.
 
 ---
 

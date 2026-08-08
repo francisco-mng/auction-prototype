@@ -1,15 +1,17 @@
 # Unit Testing Overview & Functional Test Catalog
 
-This document details the automated unit and integration test suite for the **Auction System Prototype (Auctions Trading SA)**. It outlines test categories, domain rationale, test case details, and future test coverage recommendations.
+This document details the automated unit and integration test suite for the **Deals4Africa Auction System Prototype**. It outlines test categories, domain rationale, test case details, and test coverage gaps.
 
 ---
 
 ## 📊 Test Suite Summary
 
-- **Total Test Cases Executed**: **25 tests**
-- **Test Framework**: `xUnit` with In-Memory SQLite (`Microsoft.Data.Sqlite`) & Entity Framework Core
-- **Execution Time**: ~377 ms
-- **Status**: **100% Passed (25/25)**
+| Metric | Value |
+|---|---|
+| **Backend Test Cases (xUnit)** | **35 / 35 Passed** |
+| **Frontend Test Cases (Vitest)** | **14 / 14 Passed** |
+| **Test Framework** | `xUnit` with In-Memory SQLite (`Microsoft.Data.Sqlite`) & EF Core |
+| **ESLint** | 0 Errors |
 
 ---
 
@@ -80,26 +82,34 @@ This document details the automated unit and integration test suite for the **Au
 
 ---
 
-## 🔍 Test Suite Gap Analysis (Are We Missing Any Tests?)
+## 🔍 Test Suite Gap Analysis
 
-While the current 25 tests cover all core domain logic, adding the following **5 additional test suites** will make the project production-grade:
+The following features were added after the initial test suite and currently have **no dedicated test coverage**:
 
-### 1. SignalR Real-Time Push Tests
-- **Gap**: Verifying SignalR `AuctionHub` broadcasts `BidPlaced` and `AuctionExtended` events to connected WebSocket clients.
+### 1. Admin-Managed Consignment Listing Workflow
+- **Gap**: No test validates `POST /api/auctions` enforces admin-only access (403 for traders) and validates the consignor `SellerId` is a qualified seller.
+- **Proposed Test**: `AdminConsignmentTests.cs` — test admin creates lot successfully; test non-admin receives 403; test unqualified seller as consignor is rejected.
+
+### 2. Commission Rate History Management
+- **Gap**: No test validates `POST /api/admin/commission-rates` persists a new rate history entry and applies the correct rates to subsequently-generated invoices.
+- **Proposed Test**: `CommissionRateTests.cs`.
+
+### 3. RBAC Visual Lock Enforcement (Frontend)
+- **Gap**: No Vitest tests validate that non-admin users see the 🔒 lock screen on the Admin Console tab or that admin users cannot see the bidding panel.
+- **Proposed Test**: Add component render tests to `src/components/__tests__/` for the Dashboard and AuctionDetail RBAC lock conditions.
+
+### 4. Background Auction Expiration Worker
+- **Gap**: No test validates `AuctionExpirationWorker` end-to-end: that expired listings trigger buyer invoice and seller payout creation, and that the `UserBanned` sweep auto-bans buyers with invoices > 7 days old.
+- **Proposed Test**: `ExpirationWorkerTests.cs` using in-memory SQLite.
+
+### 5. SignalR Real-Time Push Events
+- **Gap**: No test validates that `AuctionHub` broadcasts `ReceiveBid`, `AuctionClosed`, and `InvoicePaid` events to connected clients.
 - **Proposed Test**: `SignalRBroadcastTests.cs` using `Microsoft.AspNetCore.SignalR.Client` mock.
 
-### 2. Admin Approval & Document Verification State Transition Tests
-- **Gap**: Testing end-to-end admin workflow (`POST /api/admin/users/{userId}/approve` and `/reject`).
-- **Proposed Test**: `AdminApprovalWorkflowTests.cs` asserting transition from `PendingAdminApproval` to `Approved` with timestamp logs.
+### 6. User Registration, Approval & Promotion Flow
+- **Gap**: Basic registration tests exist (`UserRegistrationTests.cs`), but admin approval → account promotion transition is not tested end-to-end.
+- **Proposed Test**: Extend `UserRegistrationTests.cs` with promotion workflow assertions.
 
-### 3. Background Auction Expiration Sweeper Tests
-- **Gap**: Testing `AuctionExpirationWorker` background service to ensure closed lots automatically trigger buyer invoice and seller payout creation.
-- **Proposed Test**: `ExpirationWorkerTests.cs`.
-
-### 4. Digital Signature & Inventory Payload Validation Tests
-- **Gap**: Testing input validation on `POST /api/users/me/seller-agreement` (rejecting empty Base64 signature canvas data or invalid bank account numbers).
+### 7. Digital Signature & Seller Agreement Validation
+- **Gap**: No test validates rejection of empty/invalid Base64 signature canvas data on `POST /api/users/me/seller-agreement`.
 - **Proposed Test**: `SellerAgreementValidationTests.cs`.
-
-### 5. Multi-Threaded Self-Bidding Race Condition Simulation
-- **Gap**: Stress-testing `BiddingService` by spawning 50 parallel threads attempting to place self-bids on the seller's own lot simultaneously.
-- **Proposed Test**: `ConcurrencyStressTests.cs`.

@@ -159,6 +159,42 @@ public class AuctionExpirationWorker : BackgroundService
                         } : null
                     }, cancellationToken: stoppingToken);
                 }
+
+                // SWEEP 2: Auto-ban buyers with overdue invoices (> 7 days unpaid)
+                var overdueThreshold = now.AddDays(-7);
+                var overdueInvoices = await db.Invoices
+                    .Where(i => i.Status == "unpaid" && i.CreatedAt <= overdueThreshold)
+                    .ToListAsync(stoppingToken);
+
+                var overdueUserIds = overdueInvoices.Select(i => i.BuyerId).Distinct().ToList();
+
+                if (overdueUserIds.Any())
+                {
+                    var usersToBan = await db.Users
+                        .Where(u => overdueUserIds.Contains(u.Id) && u.AccountStatus != "Banned")
+                        .ToListAsync(stoppingToken);
+
+                    foreach (var user in usersToBan)
+                    {
+                        user.HasLatePayments = true;
+                        user.AccountStatus = "Banned";
+                        user.DeactivationReason = $"Permanently banned: Buyer invoice overdue by more than 7 days as of {now:yyyy-MM-dd}.";
+                        _logger.LogWarning($"Auto-banned user {user.Id} ({user.Name}) for overdue invoice(s).");
+                    }
+
+                    if (usersToBan.Any())
+                    {
+                        await db.SaveChangesAsync(stoppingToken);
+                        foreach (var user in usersToBan)
+                        {
+                            await _hubContext.Clients.All.SendAsync("UserBanned", new
+                            {
+                                userId = user.Id,
+                                reason = user.DeactivationReason
+                            }, cancellationToken: stoppingToken);
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {

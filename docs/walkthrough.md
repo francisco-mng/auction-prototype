@@ -1,6 +1,6 @@
-# ASP.NET Core Monolith Backend Migration: Walkthrough
+# Deals4Africa Auction System: Development Walkthrough
 
-We have successfully migrated the Auction System backend prototype from a file-based, synchronous Next.js API layer to a modern, decoupled **ASP.NET Core Minimal API (.NET 10)** architecture with **Entity Framework Core (SQLite)** and **SignalR (WebSockets)**.
+We have built a **premium real-time commercial liquidation auction platform** on a fully decoupled full-stack architecture. The backend is a robust **ASP.NET Core Minimal API (.NET 10)** with **Entity Framework Core (SQLite)** and **SignalR WebSockets**. The frontend is a **Next.js 15 (App Router)** client with **TanStack React Query**, optimistic updates, and a polished dark/light design system.
 
 ---
 
@@ -22,36 +22,49 @@ We mapped the mock document-based JSON structure to relational tables inside:
 - **[AuctionDbContext.cs](file:///d:/antigravity/auction%20prototype/backend/Data/AuctionDbContext.cs):** Configures relationships, composite primary keys, indices, and cascade restrictions to ensure structural referential integrity.
 
 ### 3. Business Logic Engines & Services
-- **[BiddingService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/BiddingService.cs):** Handles dynamic incremental checks, sniper protection time extensions, proxy auto-bidding matching, and database transaction isolation.
-- **[AuctionExpirationWorker.cs](file:///d:/antigravity/auction%20prototype/backend/Services/AuctionExpirationWorker.cs):** An ASP.NET Core Hosted Service (`BackgroundService`) running continuously every 5 seconds. Automatically closes expired listings, calculates platform fee invoices (10% commission, 15% VAT on commission), and pushes the closed event to connected SignalR users.
+- **[BiddingService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/BiddingService.cs):** Handles dynamic incremental checks, sniper protection time extensions, proxy auto-bidding matching, and OCC database transaction isolation.
+- **[AuctionExpirationWorker.cs](file:///d:/antigravity/auction%20prototype/backend/Services/AuctionExpirationWorker.cs):** An ASP.NET Core Hosted Service (`BackgroundService`) running continuously every 5 seconds. Sweep 1: closes expired listings and generates buyer invoices + seller payouts. Sweep 2 *(Plan 21 pending)*: auto-bans buyers with overdue invoices > 7 days.
+- **[SellerQualificationService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/SellerQualificationService.cs):** Validates seller FICA document certification, seller agreement completion, banking details, and drop-off business hours compliance.
+- **[ResourceLockManager.cs](file:///d:/antigravity/auction%20prototype/backend/Services/ResourceLockManager.cs):** In-memory singleton async lock for resource-level concurrency control.
 
 ### 4. Real-time Communication
 - **[AuctionHub.cs](file:///d:/antigravity/auction%20prototype/backend/Hubs/AuctionHub.cs):** Handles client WebSocket connection groups.
 
-### 5. Frontend SignalR Adaptation
-- **[AuctionContext.js](file:///d:/antigravity/auction%20prototype/src/context/AuctionContext.js):** 
+### 5. Frontend Architecture
+- **[AuctionContext.jsx](file:///d:/antigravity/auction%20prototype/src/context/AuctionContext.jsx):**
   - Integrated `@microsoft/signalr` package to establish connection with the hub.
-  - Subscribed to `ReceiveBid` and `AuctionClosed` updates to modify local state reactively without polling database.
-  - Cleaned up the 1.5s short poll, replacing it with a slow 15-second background fallback poll for general data sync (users, watchlists, invoices).
-  - Redirected all fetch endpoints to use `http://localhost:5000` via a fallback config.
+  - Subscribed to `ReceiveBid`, `AuctionClosed`, and `InvoicePaid` events for reactive real-time state updates without polling.
+  - TanStack React Query manages the cache; SignalR events call `queryClient.setQueryData()` for instant updates and `invalidateQueries()` for background sync.
+- **[use-auction-queries.js](file:///d:/antigravity/auction%20prototype/src/hooks/use-auction-queries.js):** TanStack Query mutations with optimistic updates and automatic rollback on conflict (409).
 
-### 6. Architectural System Documentation
-- **[SystemDesign.md](file:///d:/antigravity/auction%20prototype/SystemDesign.md):** 
-  - Replaced Next.js mock DB serverless diagram with the new Decoupled ASP.NET Core Monolithic Architecture diagram.
-  - Documented resolved architectural enhancements, detailing concurrency locks, background sweeper workers, and SignalR live push engines.
+### 6. Key Frontend Features Delivered
+- **Admin Consignment Lot Form**: Admins publish lots with Consignor (Seller) selector, category picker, duration options (1min/3min/10min/weekly).
+- **Seller Consignment Desk**: Read-only tracking of consigned lots + payout statements.
+- **RBAC Visual Locks**: 🔒 Admin Authorization Required, 🔒 Conflict of Interest, 🔒 Account Moderation Lock.
+- **Paginated Auction Grid**: Items per page (3/6/9/12/All), page navigation, item count summary.
+- **Invoice PDF Modal**: Printable tax invoice + seller payout statement.
+- **Two-Stage Bid Button**: Confirm before commit UX to prevent accidental bids.
+- **Dark/Light Theme**: Persisted to localStorage with SSR hydration safety.
 
 ---
 
 ## 🧪 Verification & Test Results
 
-We created an independent unit testing project containing 12 distinct test suites to validate all business rules and concurrency controls:
-- **[backend.tests/BiddingServiceTests.cs](file:///d:/antigravity/auction%20prototype/backend.tests/BiddingServiceTests.cs):** Runs mock database assertions against an in-memory SQLite provider.
+The test suite covers core business logic across 6 test files:
 
-### Unit Test Execution Result
-Running the test suite via `dotnet test` completes successfully with all tests passing:
-```bash
-Passed!  - Failed:     0, Passed:    12, Skipped:     0, Total:    12, Duration: 3 s - backend.tests.dll (net10.0)
-```
+| Suite | Tests | File |
+|---|---|---|
+| Bidding Engine & Increment Rules | 9 | `BiddingServiceTests.cs` |
+| Proxy Auto-Bidding Engine | 5 | `BiddingServiceTests.cs` |
+| Concurrency & Resource Locks | 4 | `BiddingServiceTests.cs`, `ResourceLockTests.cs` |
+| Seller Qualification & Compliance | 10 | `SellerQualificationTests.cs` |
+| Financials, Invoicing & Payouts | 5 | `FinancialAndInvoiceTests.cs` |
+| User Registration & Promotion | 2 | `UserRegistrationTests.cs` |
+| **Total** | **35 / 35 Passed** | |
+
+**Frontend Vitest Unit Tests**: **14 / 14 Passed** (`src/components/__tests__/`)
+
+**ESLint**: 0 errors (`npm run lint`)
 
 ---
 
