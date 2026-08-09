@@ -13,7 +13,6 @@ export default function Header() {
   const { currentUser, allUsers, watchlist, switchUser, resetDb } = useAuctions();
 
   // Dropdown visibility states
-  const [showMyAuctionMenu, setShowMyAuctionMenu] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
   const [showSimulatorCapsule, setShowSimulatorCapsule] = useState(false);
@@ -24,13 +23,11 @@ export default function Header() {
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (navRef.current && !navRef.current.contains(e.target)) {
-        setShowMyAuctionMenu(false);
         setShowAccountMenu(false);
       }
     };
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setShowMyAuctionMenu(false);
         setShowAccountMenu(false);
       }
     };
@@ -89,98 +86,98 @@ export default function Header() {
             AUCTION
           </Link>
 
-          {/* MY AUCTION Dropdown */}
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => {
-                setShowMyAuctionMenu(!showMyAuctionMenu);
-                setShowAccountMenu(false);
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: showMyAuctionMenu ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                fontWeight: '600',
-                letterSpacing: '0.5px',
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                padding: '0.4rem 0'
-              }}
-              aria-expanded={showMyAuctionMenu}
-            >
-              MY AUCTION <span style={{ fontSize: '0.75rem' }}>▼</span>
-            </button>
-
-            {showMyAuctionMenu && (
-              <div 
-                className="glass-panel"
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 0.5rem)',
-                  left: 0,
-                  minWidth: '200px',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 'var(--radius-sm)',
-                  boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
-                  zIndex: 200,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  padding: '0.5rem 0'
+          {/* Role-Specific Navigation */}
+          {currentUser && currentUser.role === 'admin' && (
+            <>
+              <Link 
+                href="/admin/lots" 
+                style={{ 
+                  fontWeight: pathname.startsWith('/admin/lots') ? '700' : '600',
+                  color: pathname.startsWith('/admin/lots') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  letterSpacing: '0.5px',
+                  fontSize: '0.9rem'
                 }}
               >
-                <Link 
-                  href="/" 
-                  onClick={() => setShowMyAuctionMenu(false)}
-                  style={{ padding: '0.6rem 1.25rem', color: 'var(--text-primary)', fontSize: '0.85rem' }}
-                  className="dropdown-item"
-                >
-                  Auction
-                </Link>
-                <Link 
-                  href="/dashboard?tab=buyer" 
-                  onClick={() => setShowMyAuctionMenu(false)}
-                  style={{ padding: '0.6rem 1.25rem', color: 'var(--text-primary)', fontSize: '0.85rem' }}
-                  className="dropdown-item"
-                >
-                  My Watch List {watchlist.length > 0 && `(${watchlist.length})`}
-                </Link>
+                LOTS
+              </Link>
+              <Link 
+                href="/admin/settings" 
+                style={{ 
+                  fontWeight: pathname.startsWith('/admin/settings') ? '700' : '600',
+                  color: pathname.startsWith('/admin/settings') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  letterSpacing: '0.5px',
+                  fontSize: '0.9rem'
+                }}
+              >
+                SETTINGS
+              </Link>
+            </>
+          )}
 
-                {currentUser && (
-                  <>
-                    <Link 
-                      href="/dashboard?tab=buyer" 
-                      onClick={() => setShowMyAuctionMenu(false)}
-                      style={{ padding: '0.6rem 1.25rem', color: 'var(--text-primary)', fontSize: '0.85rem' }}
-                      className="dropdown-item"
-                    >
-                      My Bidder Invoices
-                    </Link>
-                    <Link 
-                      href="/dashboard?tab=seller" 
-                      onClick={() => setShowMyAuctionMenu(false)}
-                      style={{ padding: '0.6rem 1.25rem', color: 'var(--text-primary)', fontSize: '0.85rem' }}
-                      className="dropdown-item"
-                    >
-                      My Seller Payouts
-                    </Link>
-                  </>
-                )}
+          {currentUser && currentUser.role === 'seller' && (
+            <>
+              <Link 
+                href="/seller/consignments" 
+                style={{ 
+                  fontWeight: pathname.startsWith('/seller/consignments') ? '700' : '600',
+                  color: pathname.startsWith('/seller/consignments') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  letterSpacing: '0.5px',
+                  fontSize: '0.9rem'
+                }}
+              >
+                MY CONSIGNMENTS
+              </Link>
+              <Link 
+                href="/seller/payouts" 
+                style={{ 
+                  fontWeight: pathname.startsWith('/seller/payouts') ? '700' : '600',
+                  color: pathname.startsWith('/seller/payouts') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  letterSpacing: '0.5px',
+                  fontSize: '0.9rem'
+                }}
+              >
+                PAYOUTS
+              </Link>
+            </>
+          )}
 
-                <Link 
-                  href="/dashboard?tab=seller" 
-                  onClick={() => setShowMyAuctionMenu(false)}
-                  style={{ padding: '0.6rem 1.25rem', color: 'var(--accent-gold)', fontWeight: '600', fontSize: '0.85rem' }}
-                  className="dropdown-item"
-                >
-                  Want to Sell?
-                </Link>
-              </div>
-            )}
-          </div>
+          {currentUser && currentUser.role === 'trader' && (
+            <>
+              <Link 
+                href="/buyer/watchlist" 
+                style={{ 
+                  fontWeight: pathname.startsWith('/buyer/watchlist') ? '700' : '600',
+                  color: pathname.startsWith('/buyer/watchlist') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  letterSpacing: '0.5px',
+                  fontSize: '0.9rem'
+                }}
+              >
+                WATCHLIST {watchlist.length > 0 && `(${watchlist.length})`}
+              </Link>
+              <Link 
+                href="/buyer/invoices" 
+                style={{ 
+                  fontWeight: pathname.startsWith('/buyer/invoices') ? '700' : '600',
+                  color: pathname.startsWith('/buyer/invoices') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  letterSpacing: '0.5px',
+                  fontSize: '0.9rem'
+                }}
+              >
+                INVOICES
+              </Link>
+              <Link 
+                href="/seller/consignments" 
+                style={{ 
+                  fontWeight: '600',
+                  color: 'var(--accent-gold)',
+                  letterSpacing: '0.5px',
+                  fontSize: '0.9rem'
+                }}
+              >
+                WANT TO SELL?
+              </Link>
+            </>
+          )}
 
           {/* CONTACT Link */}
           <button
@@ -204,7 +201,6 @@ export default function Header() {
             <button
               onClick={() => {
                 setShowAccountMenu(!showAccountMenu);
-                setShowMyAuctionMenu(false);
               }}
               style={{
                 background: 'none',
@@ -246,7 +242,7 @@ export default function Header() {
                 {currentUser ? (
                   <>
                     <Link 
-                      href="/dashboard" 
+                      href="/account/profile" 
                       onClick={() => setShowAccountMenu(false)}
                       style={{ padding: '0.6rem 1.25rem', color: 'var(--text-primary)', fontSize: '0.85rem' }}
                       className="dropdown-item"

@@ -133,7 +133,8 @@ export function AuctionProvider({ children }) {
     });
 
     // Listen for live user banned updates
-    connection.on('UserBanned', () => {
+    connection.on('UserBanned', (data) => {
+      console.warn(`User moderation alert: Account ${data?.userId} was banned (${data?.reason}).`);
       queryClient.invalidateQueries({ queryKey: ['auctions'] });
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
     });

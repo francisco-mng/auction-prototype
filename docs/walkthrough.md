@@ -23,7 +23,7 @@ We mapped the mock document-based JSON structure to relational tables inside:
 
 ### 3. Business Logic Engines & Services
 - **[BiddingService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/BiddingService.cs):** Handles dynamic incremental checks, sniper protection time extensions, proxy auto-bidding matching, and OCC database transaction isolation.
-- **[AuctionExpirationWorker.cs](file:///d:/antigravity/auction%20prototype/backend/Services/AuctionExpirationWorker.cs):** An ASP.NET Core Hosted Service (`BackgroundService`) running continuously every 5 seconds. Sweep 1: closes expired listings and generates buyer invoices + seller payouts. Sweep 2 *(Plan 21 pending)*: auto-bans buyers with overdue invoices > 7 days.
+- **[AuctionExpirationWorker.cs](file:///d:/antigravity/auction%20prototype/backend/Services/AuctionExpirationWorker.cs):** An ASP.NET Core Hosted Service (`BackgroundService`) running continuously every 5 seconds. Sweep 1: closes expired listings and generates buyer invoices + seller payouts. Sweep 2 *(Plan 21 completed)*: auto-bans buyers with overdue invoices > 7 days.
 - **[SellerQualificationService.cs](file:///d:/antigravity/auction%20prototype/backend/Services/SellerQualificationService.cs):** Validates seller FICA document certification, seller agreement completion, banking details, and drop-off business hours compliance.
 - **[ResourceLockManager.cs](file:///d:/antigravity/auction%20prototype/backend/Services/ResourceLockManager.cs):** In-memory singleton async lock for resource-level concurrency control.
 
@@ -33,7 +33,7 @@ We mapped the mock document-based JSON structure to relational tables inside:
 ### 5. Frontend Architecture
 - **[AuctionContext.jsx](file:///d:/antigravity/auction%20prototype/src/context/AuctionContext.jsx):**
   - Integrated `@microsoft/signalr` package to establish connection with the hub.
-  - Subscribed to `ReceiveBid`, `AuctionClosed`, and `InvoicePaid` events for reactive real-time state updates without polling.
+  - Subscribed to `ReceiveBid`, `AuctionClosed`, `InvoicePaid`, and `UserBanned` events for reactive real-time state updates without polling.
   - TanStack React Query manages the cache; SignalR events call `queryClient.setQueryData()` for instant updates and `invalidateQueries()` for background sync.
 - **[use-auction-queries.js](file:///d:/antigravity/auction%20prototype/src/hooks/use-auction-queries.js):** TanStack Query mutations with optimistic updates and automatic rollback on conflict (409).
 
@@ -58,9 +58,9 @@ The test suite covers core business logic across 6 test files:
 | Proxy Auto-Bidding Engine | 5 | `BiddingServiceTests.cs` |
 | Concurrency & Resource Locks | 4 | `BiddingServiceTests.cs`, `ResourceLockTests.cs` |
 | Seller Qualification & Compliance | 10 | `SellerQualificationTests.cs` |
-| Financials, Invoicing & Payouts | 5 | `FinancialAndInvoiceTests.cs` |
+| Financials, Invoicing & Auto-Ban Sweep | 8 | `FinancialAndInvoiceTests.cs` |
 | User Registration & Promotion | 2 | `UserRegistrationTests.cs` |
-| **Total** | **35 / 35 Passed** | |
+| **Total** | **38 / 38 Passed** | |
 
 **Frontend Vitest Unit Tests**: **14 / 14 Passed** (`src/components/__tests__/`)
 

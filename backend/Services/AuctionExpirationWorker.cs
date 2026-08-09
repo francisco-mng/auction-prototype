@@ -163,7 +163,7 @@ public class AuctionExpirationWorker : BackgroundService
                 // SWEEP 2: Auto-ban buyers with overdue invoices (> 7 days unpaid)
                 var overdueThreshold = now.AddDays(-7);
                 var overdueInvoices = await db.Invoices
-                    .Where(i => i.Status == "unpaid" && i.CreatedAt <= overdueThreshold)
+                    .Where(i => i.Status == "unpaid" && i.InvoiceType == "buyer_invoice" && i.CreatedAt <= overdueThreshold)
                     .ToListAsync(stoppingToken);
 
                 var overdueUserIds = overdueInvoices.Select(i => i.BuyerId).Distinct().ToList();
