@@ -97,6 +97,12 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
 
       // Refresh list
       await fetchMyBatches();
+
+      // Focus primary PDF action button
+      setTimeout(() => {
+        const btn = document.getElementById('pdf-download-btn');
+        if (btn) btn.focus();
+      }, 100);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -130,30 +136,51 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 1</div>
-                <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Sign Master Agreement</h4>
+              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: `1px solid ${isAgreementSigned ? 'var(--accent-green)' : 'var(--border-color)'}` }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 1</div>
+                  {isAgreementSigned ? (
+                    <span className="badge badge-won" style={{ fontSize: '0.7rem' }}>✅ Completed</span>
+                  ) : (
+                    <span className="badge badge-closed" style={{ fontSize: '0.7rem' }}>🟡 Action Required</span>
+                  )}
+                </div>
+                <h4 style={{ margin: '0.35rem 0 0.4rem 0', fontSize: '0.95rem' }}>Sign Master Agreement</h4>
                 <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   Sign T&Cs and configure payout banking once. Valid for all future deliveries.
                 </p>
-                {!isAgreementSigned && (
+                {isAgreementSigned ? (
                   <button onClick={onOpenSellerSheet} className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem', fontSize: '0.75rem', width: '100%' }}>
+                    🏦 View / Update Payout Bank
+                  </button>
+                ) : (
+                  <button onClick={onOpenSellerSheet} className="btn btn-primary btn-sm" style={{ marginTop: '0.75rem', fontSize: '0.75rem', width: '100%' }}>
                     📝 Sign Agreement Now
                   </button>
                 )}
               </div>
 
-              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 2</div>
-                <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Declare Batch & Get Code</h4>
+              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: `1px solid ${isAgreementSigned ? 'var(--accent-gold)' : 'var(--border-color)'}` }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 2</div>
+                  {isAgreementSigned ? (
+                    <span className="badge badge-active" style={{ fontSize: '0.7rem' }}>🔵 Active Step</span>
+                  ) : (
+                    <span className="badge" style={{ fontSize: '0.7rem', opacity: 0.6 }}>⏸️ Locked</span>
+                  )}
+                </div>
+                <h4 style={{ margin: '0.35rem 0 0.4rem 0', fontSize: '0.95rem' }}>Declare Batch & Get Code</h4>
                 <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   Add item details below to get your unique reference code (e.g. <code>D4A-2026-0001</code>).
                 </p>
               </div>
 
               <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 3</div>
-                <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Drop-Off at Warehouse</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 3</div>
+                  <span className="badge" style={{ fontSize: '0.7rem', opacity: 0.8 }}>🚚 Warehouse Intake</span>
+                </div>
+                <h4 style={{ margin: '0.35rem 0 0.4rem 0', fontSize: '0.95rem' }}>Drop-Off at Warehouse</h4>
                 <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   Bring goods to 14 Auction Way and mention your Ref Code to the intake desk.
                 </p>
@@ -207,6 +234,7 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
 
               <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
                 <button
+                  id="pdf-download-btn"
                   onClick={() => {
                     const b = batches.find(x => x.refCode === createdRefCode);
                     if (b) setSelectedBatchForPdf(b);

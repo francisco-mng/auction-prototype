@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import DigitalSignatureCanvas from './DigitalSignatureCanvas';
 import { AuctionContext } from '@/context/AuctionContext';
 
 export default function SellerInformationSheetModal({ isOpen, onClose, currentUser, onSubmitted }) {
+  const queryClient = useQueryClient();
   const ctx = React.useContext(AuctionContext);
   const activeConfig = ctx?.activeConfig;
   const sellerCommRate = activeConfig?.sellerCommissionRate ? (activeConfig.sellerCommissionRate * 100).toFixed(0) : '15';
@@ -13,10 +15,6 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
   const [accountNumber, setAccountNumber] = useState(currentUser?.accountNumber || '');
   const [cellPhoneNumber, setCellPhoneNumber] = useState(currentUser?.cellPhoneNumber || '');
   const [signatureData, setSignatureData] = useState('');
-  
-  const [inventory, setInventory] = useState([
-    { description: '', quantity: 1, conditionOrFaults: 'Good' }
-  ]);
   
   const [terms, setTerms] = useState({
     commission: true,
@@ -56,20 +54,6 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
 
   if (!isOpen) return null;
 
-  const handleAddInventoryRow = () => {
-    setInventory([...inventory, { description: '', quantity: 1, conditionOrFaults: 'Good' }]);
-  };
-
-  const handleRemoveInventoryRow = (index) => {
-    setInventory(inventory.filter((_, i) => i !== index));
-  };
-
-  const handleInventoryChange = (index, field, value) => {
-    const updated = [...inventory];
-    updated[index][field] = value;
-    setInventory(updated);
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -91,6 +75,29 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
     }
 
     setSubmitting(true);
+
+    // Snapshot query cache for rollback capability
+    const previousData = queryClient.getQueryData(['auctions']);
+
+    // Optimistically update TanStack Query cache for instant UI feedback
+    if (previousData && currentUser) {
+      queryClient.setQueryData(['auctions'], (old) => {
+        if (!old || !old.users) return old;
+        return {
+          ...old,
+          users: old.users.map(u => u.id === currentUser.id ? {
+            ...u,
+            sellerAgreementSigned: true,
+            isSeller: true,
+            bankName,
+            accountHolder,
+            accountNumber,
+            cellPhoneNumber
+          } : u)
+        };
+      });
+    }
+
     try {
       const res = await fetch('http://localhost:5000/api/users/me/seller-agreement', {
         method: 'POST',
@@ -100,8 +107,7 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
           bankName,
           accountHolder,
           accountNumber,
-          cellPhoneNumber,
-          inventoryItems: inventory.filter(i => i.description.trim().length > 0)
+          cellPhoneNumber
         })
       });
 
@@ -113,6 +119,10 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
       if (onSubmitted) onSubmitted();
       setIsSubmittedSuccess(true);
     } catch (err) {
+      // Rollback cache on network error
+      if (previousData) {
+        queryClient.setQueryData(['auctions'], previousData);
+      }
       setError(err.message);
     } finally {
       setSubmitting(false);
@@ -371,90 +381,6 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
                   className="form-input"
                 />
               </div>
-            </div>
-          </div>
-
-          {/* Inventory Form */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', marginBottom: '0.5rem' }}>
-              <div>
-                <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)', margin: 0 }}>
-                  Lot Goods Inventory (Initial Delivery Items)
-                </h3>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.2rem' }}>
-                  List the items you plan to drop off. Quantity & condition default automatically but can be customized.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleAddInventoryRow}
-                className="btn btn-secondary btn-sm"
-                style={{ fontSize: '0.75rem' }}
-              >
-                + Add Item
-              </button>
-            </div>
-            
-            {/* Column Headers */}
-            <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 2fr auto', gap: '0.75rem', padding: '0 0.5rem 0.35rem 0.5rem', fontSize: '0.72rem', fontWeight: '700', color: 'var(--accent-gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              <span>1. Item Description *</span>
-              <span>2. Quantity *</span>
-              <span>3. Item Condition *</span>
-              <span></span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {inventory.map((item, index) => (
-                <div key={index} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 2fr auto', gap: '0.75rem', alignItems: 'center', background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="e.g. Samsung 55 Smart TV 4K"
-                      value={item.description}
-                      onChange={(e) => handleInventoryChange(index, 'description', e.target.value)}
-                      className="form-input"
-                      style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="number"
-                      min={1}
-                      placeholder="Qty (1)"
-                      value={item.quantity}
-                      onChange={(e) => handleInventoryChange(index, 'quantity', parseInt(e.target.value) || 1)}
-                      className="form-input"
-                      style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem', textAlign: 'center' }}
-                    />
-                  </div>
-                  <div>
-                    <select
-                      value={item.conditionOrFaults}
-                      onChange={(e) => handleInventoryChange(index, 'conditionOrFaults', e.target.value)}
-                      className="form-input"
-                      style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
-                    >
-                      <option value="Good condition">Good Condition (Tested)</option>
-                      <option value="Brand New / Sealed">Brand New / Sealed Box</option>
-                      <option value="Used - Normal Wear">Used (Normal Wear & Tear)</option>
-                      <option value="Minor Faults">Minor Faults (Described)</option>
-                      <option value="Needs Repair / Spares">Needs Repair / For Spares</option>
-                    </select>
-                  </div>
-                  <div>
-                    {inventory.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveInventoryRow(index)}
-                        style={{ background: 'none', border: 'none', color: 'var(--accent-rose)', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}
-                        title="Remove row"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
 
