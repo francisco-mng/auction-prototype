@@ -26,15 +26,27 @@ export default function ConsignmentBatchPDFModal({ batch, seller, onClose }) {
       minute: '2-digit'
     });
 
-    const itemsHtml = batch.items.map((item, idx) => `
-      <tr>
-        <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; text-align: center;">${idx + 1}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; font-weight: 600;">${item.description}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; text-align: center;">${item.quantity}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #E2E8F0;">${item.conditionOrFaults || 'Good'}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; text-align: right;">R ${(item.estimatedValue || 0).toLocaleString()}</td>
-      </tr>
-    `).join('');
+    const itemsHtml = batch.items.map((item, idx) => {
+      const itemImages = item.images && item.images.length > 0 ? item.images : (item.imageUrl ? [item.imageUrl] : []);
+      const photoThumb = itemImages.length > 0
+        ? `<img src="${itemImages[0].startsWith('/') ? `http://localhost:5000${itemImages[0]}` : itemImages[0]}" style="width: 32px; height: 32px; object-fit: cover; border-radius: 4px; vertical-align: middle; margin-right: 6px;" alt="Photo" />`
+        : '';
+
+      return `
+        <tr>
+          <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; text-align: center;">${idx + 1}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; font-weight: 600;">
+            <div style="display: flex; align-items: center;">
+              ${photoThumb}
+              <span>${item.description}</span>
+            </div>
+          </td>
+          <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; text-align: center;">${item.quantity}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #E2E8F0;">${item.conditionOrFaults || 'Good'}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #E2E8F0; text-align: right;">R ${(item.estimatedValue || 0).toLocaleString()}</td>
+        </tr>
+      `;
+    }).join('');
 
     const html = `
       <!DOCTYPE html>

@@ -107,8 +107,15 @@ export default function AdminLotsPage() {
     setNewDescription(`Physical Lot: ${item.description}. Quantity: ${item.quantity}. Declared Condition / Faults: ${item.conditionOrFaults}.`);
     setConsignmentFormRef(searchedBatch ? searchedBatch.refCode : '');
     setSelectedBatchItemId(item.id);
+
+    // Auto-populate seller uploaded photos if available
+    const sellerImages = item.images && item.images.length > 0 ? item.images : (item.imageUrl ? [item.imageUrl] : []);
+    if (sellerImages.length > 0) {
+      setUploadedImages(sellerImages);
+    }
+
     setFormMsgType('info');
-    setFormMsg(`Pre-filled lot form from pre-registered batch item: "${item.description}". Complete details & click Publish below.`);
+    setFormMsg(`Pre-filled lot form & seller photos from pre-registered batch item: "${item.description}". Complete details & click Publish below.`);
   };
 
   const handleFileUpload = async (e) => {

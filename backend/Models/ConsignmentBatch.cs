@@ -49,6 +49,27 @@ public class ConsignmentBatchItem
     public string ConditionOrFaults { get; set; } = string.Empty;
     public decimal EstimatedValue { get; set; }
 
+    public string? ImageUrl { get; set; }
+    public string? ImagesJson { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public List<string> Images
+    {
+        get
+        {
+            if (!string.IsNullOrEmpty(ImagesJson))
+            {
+                try
+                {
+                    var list = System.Text.Json.JsonSerializer.Deserialize<List<string>>(ImagesJson);
+                    if (list != null && list.Count > 0) return list;
+                }
+                catch { }
+            }
+            return !string.IsNullOrEmpty(ImageUrl) ? new List<string> { ImageUrl } : new List<string>();
+        }
+    }
+
     /// <summary>
     /// Set by admin after publishing this item as a lot.
     /// Links the declared item to the actual auction listing.

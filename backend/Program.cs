@@ -1052,12 +1052,18 @@ api.MapPost("/consignment-batches", async (CreateConsignmentBatchRequest request
     foreach (var item in request.Items)
     {
         if (string.IsNullOrWhiteSpace(item.Description)) continue;
+        var imagesList = (item.Images != null && item.Images.Count > 0)
+            ? item.Images
+            : (!string.IsNullOrWhiteSpace(item.ImageUrl) ? new List<string> { item.ImageUrl } : new List<string>());
+
         batch.Items.Add(new ConsignmentBatchItem
         {
             Description = item.Description.Trim(),
             Quantity = item.Quantity > 0 ? item.Quantity : 1,
             ConditionOrFaults = item.ConditionOrFaults ?? "Not specified",
-            EstimatedValue = item.EstimatedValue
+            EstimatedValue = item.EstimatedValue,
+            ImageUrl = imagesList.FirstOrDefault(),
+            ImagesJson = imagesList.Count > 0 ? System.Text.Json.JsonSerializer.Serialize(imagesList) : null
         });
     }
 
@@ -1104,6 +1110,8 @@ api.MapGet("/consignment-batches/my", async (AuctionDbContext db) =>
             quantity = i.Quantity,
             conditionOrFaults = i.ConditionOrFaults,
             estimatedValue = i.EstimatedValue,
+            imageUrl = i.ImageUrl,
+            images = i.Images,
             linkedListingId = i.LinkedListingId,
             status = i.Status
         })
@@ -1145,6 +1153,8 @@ api.MapGet("/consignment-batches/{refCode}", async (string refCode, AuctionDbCon
             quantity = i.Quantity,
             conditionOrFaults = i.ConditionOrFaults,
             estimatedValue = i.EstimatedValue,
+            imageUrl = i.ImageUrl,
+            images = i.Images,
             linkedListingId = i.LinkedListingId,
             status = i.Status
         })
@@ -1537,7 +1547,9 @@ public record ConsignmentBatchItemDto(
     string Description,
     int Quantity,
     string? ConditionOrFaults,
-    decimal EstimatedValue
+    decimal EstimatedValue,
+    string? ImageUrl,
+    List<string>? Images
 );
 
 public record UpdateBatchItemRequest(

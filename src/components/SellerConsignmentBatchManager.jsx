@@ -15,7 +15,7 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
 
   // Form state
   const [items, setItems] = useState([
-    { description: '', quantity: 1, conditionOrFaults: 'Good condition', estimatedValue: '' }
+    { description: '', quantity: 1, conditionOrFaults: 'Good condition', estimatedValue: '', images: [], uploading: false }
   ]);
   const [notes, setNotes] = useState('');
 
@@ -40,7 +40,7 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
   }, [fetchMyBatches]);
 
   const handleAddItemRow = () => {
-    setItems([...items, { description: '', quantity: 1, conditionOrFaults: 'Good condition', estimatedValue: '' }]);
+    setItems([...items, { description: '', quantity: 1, conditionOrFaults: 'Good condition', estimatedValue: '', images: [], uploading: false }]);
   };
 
   const handleRemoveItemRow = (index) => {
@@ -53,6 +53,43 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
     const updated = [...items];
     updated[index][field] = value;
     setItems(updated);
+  };
+
+  const handleFileUpload = async (idx, files) => {
+    if (!files || files.length === 0) return;
+
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      formData.append('files', files[i]);
+    }
+
+    const updated = [...items];
+    updated[idx].uploading = true;
+    setItems(updated);
+
+    try {
+      const res = await fetch('http://localhost:5000/api/uploads', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (res.ok && data.urls) {
+        const currentImages = items[idx].images || [];
+        handleItemChange(idx, 'images', [...currentImages, ...data.urls]);
+      }
+    } catch (err) {
+      console.error('Failed to upload photos:', err);
+    } finally {
+      const doneUpdated = [...items];
+      doneUpdated[idx].uploading = false;
+      setItems(doneUpdated);
+    }
+  };
+
+  const handleRemovePhoto = (itemIdx, photoIdx) => {
+    const currentImages = items[itemIdx].images || [];
+    const updatedImages = currentImages.filter((_, i) => i !== photoIdx);
+    handleItemChange(itemIdx, 'images', updatedImages);
   };
 
   const handleSubmitBatch = async (e) => {
@@ -77,7 +114,9 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
             description: i.description.trim(),
             quantity: parseInt(i.quantity) || 1,
             conditionOrFaults: i.conditionOrFaults.trim() || 'Good condition',
-            estimatedValue: parseFloat(i.estimatedValue) || 0
+            estimatedValue: parseFloat(i.estimatedValue) || 0,
+            images: i.images || [],
+            imageUrl: (i.images && i.images.length > 0) ? i.images[0] : null
           })),
           notes: notes.trim()
         })
@@ -92,7 +131,7 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
       setSuccessMsg(data.message);
 
       // Reset form
-      setItems([{ description: '', quantity: 1, conditionOrFaults: 'Good condition', estimatedValue: '' }]);
+      setItems([{ description: '', quantity: 1, conditionOrFaults: 'Good condition', estimatedValue: '', images: [], uploading: false }]);
       setNotes('');
 
       // Refresh list
@@ -351,6 +390,42 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
                           </button>
                         )}
                       </div>
+
+                      {/* Item Photo Attachments Strip */}
+                      <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.35rem', paddingTop: '0.35rem', borderTop: '1px dashed rgba(255,255,255,0.08)' }}>
+                        <label className="btn btn-secondary btn-sm" style={{ fontSize: '0.75rem', padding: '0.2rem 0.6rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                          📷 {item.uploading ? 'Uploading Photos...' : 'Attach Photos'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            style={{ display: 'none' }}
+                            onChange={(e) => handleFileUpload(idx, e.target.files)}
+                            disabled={creating || item.uploading}
+                          />
+                        </label>
+                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                          {(item.images || []).map((imgUrl, pIdx) => (
+                            <div key={pIdx} style={{ position: 'relative', width: '38px', height: '38px', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--border-color)', background: '#000' }}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={imgUrl.startsWith('/') ? `http://localhost:5000${imgUrl}` : imgUrl} alt="Item photo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePhoto(idx, pIdx)}
+                                style={{ position: 'absolute', top: 0, right: 0, background: 'rgba(225, 29, 72, 0.9)', color: '#fff', border: 'none', fontSize: '0.65rem', padding: '0 0.25rem', cursor: 'pointer', lineHeight: '1.2' }}
+                                title="Remove photo"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ))}
+                          {(item.images || []).length > 0 && (
+                            <span style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '600' }}>
+                              {item.images.length} photo{item.images.length > 1 ? 's' : ''} attached
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   ))}
 
@@ -440,7 +515,18 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
                     <tbody>
                       {batch.items.map((item) => (
                         <tr key={item.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                          <td style={{ padding: '0.4rem 0.5rem', fontWeight: '600' }}>{item.description}</td>
+                          <td style={{ padding: '0.4rem 0.5rem', fontWeight: '600' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              {(item.images && item.images.length > 0) ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img src={item.images[0].startsWith('/') ? `http://localhost:5000${item.images[0]}` : item.images[0]} alt="Thumbnail" style={{ width: '28px', height: '28px', borderRadius: '3px', objectFit: 'cover', flexShrink: 0 }} />
+                              ) : item.imageUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img src={item.imageUrl.startsWith('/') ? `http://localhost:5000${item.imageUrl}` : item.imageUrl} alt="Thumbnail" style={{ width: '28px', height: '28px', borderRadius: '3px', objectFit: 'cover', flexShrink: 0 }} />
+                              ) : null}
+                              <span>{item.description}</span>
+                            </div>
+                          </td>
                           <td style={{ padding: '0.4rem 0.5rem', textAlign: 'center' }}>{item.quantity}</td>
                           <td style={{ padding: '0.4rem 0.5rem', color: 'var(--text-secondary)' }}>{item.conditionOrFaults}</td>
                           <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>R {(item.estimatedValue || 0).toLocaleString()}</td>
