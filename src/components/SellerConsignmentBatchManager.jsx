@@ -180,7 +180,7 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
 
       {/* Batch Creation Form OR Success View */}
       {isAgreementSigned && (
-        <div className="glass-panel" style={{ padding: '1.75rem' }}>
+        <div id="consignment-batch-builder" className="glass-panel" style={{ padding: '1.75rem' }}>
           {createdRefCode ? (
             // DEDICATED SUCCESS VIEW
             <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
@@ -243,7 +243,22 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
 
               <form onSubmit={handleSubmitBatch} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  <label className="form-label">Consignment Item List *</label>
+                  <div>
+                    <label className="form-label" style={{ marginBottom: '0.2rem' }}>Consignment Item List *</label>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>
+                      Add all items in this delivery. Specify accurate quantities & conditions for warehouse verification.
+                    </span>
+                  </div>
+
+                  {/* Column Headers */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 2fr 1.5fr auto', gap: '0.75rem', padding: '0 0.5rem 0.25rem 0.5rem', fontSize: '0.72rem', fontWeight: '700', color: 'var(--accent-gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <span>1. Item Description *</span>
+                    <span>2. Quantity *</span>
+                    <span>3. Item Condition *</span>
+                    <span>4. Est. Value (R)</span>
+                    <span></span>
+                  </div>
+
                   {items.map((item, idx) => (
                     <div key={idx} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 2fr 1.5fr auto', gap: '0.75rem', alignItems: 'center', background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
                       <div>
