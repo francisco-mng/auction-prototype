@@ -16,6 +16,9 @@ public class User
     public bool IsAdminApproved { get; set; } = true;
     public bool HasLatePayments { get; set; } = false;
     public bool SubmittedSellerForm { get; set; } = false;
+    public bool SellerAgreementSigned { get; set; } = false;
+    public string? MasterAgreementRef { get; set; }
+    public DateTime? SellerAgreementSignedAt { get; set; }
     public string? DeactivationReason { get; set; }
 
     // Banking Details from Seller Information Sheet

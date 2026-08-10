@@ -2,8 +2,17 @@
 
 import React, { useState } from 'react';
 import DigitalSignatureCanvas from './DigitalSignatureCanvas';
+import { useAuctions } from '@/context/AuctionContext';
 
 export default function SellerInformationSheetModal({ isOpen, onClose, currentUser, onSubmitted }) {
+  let activeConfig = null;
+  try {
+    const ctx = useAuctions();
+    activeConfig = ctx?.activeConfig;
+  } catch {
+    activeConfig = null;
+  }
+  const sellerCommRate = activeConfig?.sellerCommissionRate ? (activeConfig.sellerCommissionRate * 100).toFixed(0) : '15';
   const [bankName, setBankName] = useState(currentUser?.bankName || '');
   const [accountHolder, setAccountHolder] = useState(currentUser?.accountHolder || currentUser?.name || '');
   const [accountNumber, setAccountNumber] = useState(currentUser?.accountNumber || '');
@@ -214,7 +223,7 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {[
-                { key: 'commission', label: '1. A 15% commission fee plus VAT on commission will be deducted from the selling price of goods.' },
+                { key: 'commission', label: `1. A ${sellerCommRate}% commission fee plus VAT on commission will be deducted from the selling price of goods.` },
                 { key: 'payout', label: '2. Payment for goods sold on auction will be completed on the 7th working day following auction conclusion.' },
                 { key: 'nonReserve', label: '3. All goods will be sold non-reserve, and cannot be withdrawn once cataloged.' },
                 { key: 'jobLot', label: '4. Listed goods can either be sold individually or as a job lot at the discretion of Auctions Trading SA.' },

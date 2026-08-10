@@ -218,6 +218,18 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
     db.Listings.Add(newListing);
     await db.SaveChangesAsync();
 
+    // Link batch item to the newly created listing if batchItemId was provided
+    if (!string.IsNullOrWhiteSpace(request.BatchItemId))
+    {
+        var batchItem = await db.ConsignmentBatchItems.FirstOrDefaultAsync(i => i.Id == request.BatchItemId);
+        if (batchItem != null)
+        {
+            batchItem.LinkedListingId = newListing.Id;
+            batchItem.Status = "published";
+            await db.SaveChangesAsync();
+        }
+    }
+
     return Results.Ok(new
     {
         success = true,
@@ -697,6 +709,43 @@ api.MapGet("/users/me/seller-qualification", async (SellerQualificationService q
     return Results.Ok(status);
 });
 
+// 10b. GET /api/users/{id}/consignor-profile - Fetch consignor profile for admin auto-lookup
+api.MapGet("/users/{id}/consignor-profile", async (string id, AuctionDbContext db, SellerQualificationService qualificationService) =>
+{
+    var user = await db.Users
+        .FirstOrDefaultAsync(u => u.Id == id || u.Name.ToLower() == id.ToLower() || u.Email.ToLower() == id.ToLower());
+        
+    if (user == null)
+    {
+        return Results.NotFound(new { error = "Consignor not found" });
+    }
+
+    var qual = await qualificationService.CheckQualificationAsync(user.Id);
+    var activeLotCount = await db.Listings.CountAsync(l => l.SellerId == user.Id && l.Status == "active");
+
+    var maskedAccount = !string.IsNullOrEmpty(user.AccountNumber) && user.AccountNumber.Length > 4
+        ? $"•••• {user.AccountNumber.Substring(user.AccountNumber.Length - 4)}"
+        : user.AccountNumber ?? "Not Provided";
+
+    return Results.Ok(new
+    {
+        id = user.Id,
+        name = user.Name,
+        email = user.Email,
+        idNumber = user.IdNumber,
+        bankName = user.BankName ?? "Not Provided",
+        accountHolder = user.AccountHolder ?? "Not Provided",
+        maskedAccountNumber = maskedAccount,
+        sellerAgreementSigned = user.SellerAgreementSigned,
+        masterAgreementRef = user.MasterAgreementRef ?? "SIS-2026-001",
+        sellerAgreementSignedAt = user.SellerAgreementSignedAt?.ToString("yyyy-MM-dd HH:mm") ?? "Active",
+        ficaStatus = user.AccountStatus,
+        canSell = qual.CanSell,
+        qualificationReason = qual.Reason,
+        activeLotCount = activeLotCount
+    });
+});
+
 // 11. POST /api/users/me/seller-agreement - Submit digital seller agreement with canvas signature
 api.MapPost("/users/me/seller-agreement", async (SubmitSellerAgreementRequest request, AuctionDbContext db) =>
 {
@@ -718,6 +767,9 @@ api.MapPost("/users/me/seller-agreement", async (SubmitSellerAgreementRequest re
     user.AccountNumber = request.AccountNumber;
     user.CellPhoneNumber = request.CellPhoneNumber;
     user.SubmittedSellerForm = true;
+    user.SellerAgreementSigned = true;
+    user.MasterAgreementRef = $"SIS-{DateTime.UtcNow:yyyyMMdd}-{user.Id}";
+    user.SellerAgreementSignedAt = DateTime.UtcNow;
 
     var agreement = new SellerAgreement
     {
@@ -757,7 +809,11 @@ api.MapPost("/users/me/seller-agreement", async (SubmitSellerAgreementRequest re
     db.SellerAgreements.Add(agreement);
     await db.SaveChangesAsync();
 
-    return Results.Ok(new { success = true, message = "Seller agreement signed and submitted successfully." });
+    return Results.Ok(new { 
+        success = true, 
+        message = "Master seller agreement signed and submitted successfully.",
+        masterAgreementRef = user.MasterAgreementRef
+    });
 });
 
 // 12. POST /api/users/me/documents - Upload certified document
@@ -954,6 +1010,224 @@ api.MapPut("/admin/settings/banking", async (UpdateBankingSettingsRequest reques
     return Results.Ok(new { success = true, settings });
 });
 
+// 18. POST /api/consignment-batches - Seller creates a pre-declared consignment batch
+api.MapPost("/consignment-batches", async (CreateConsignmentBatchRequest request, AuctionDbContext db) =>
+{
+    var userId = LiveConfig.CurrentUserId;
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+    if (user == null) return Results.NotFound(new { error = "User not found" });
+
+    if (!user.SellerAgreementSigned)
+    {
+        return Results.BadRequest(new { error = "You must sign the Master Consignment Agreement before creating a consignment batch. Go to Dashboard → Seller Consignment Desk." });
+    }
+
+    if (request.Items == null || request.Items.Count == 0)
+    {
+        return Results.BadRequest(new { error = "At least one item is required in a consignment batch." });
+    }
+
+    // Generate unique ref code: D4A-YYYY-####
+    var year = DateTime.UtcNow.Year;
+    var batchCount = await db.ConsignmentBatches.CountAsync() + 1;
+    var refCode = $"D4A-{year}-{batchCount:D4}";
+
+    var batch = new ConsignmentBatch
+    {
+        SellerId = user.Id,
+        RefCode = refCode,
+        Status = "pending_dropoff",
+        Notes = request.Notes
+    };
+
+    foreach (var item in request.Items)
+    {
+        if (string.IsNullOrWhiteSpace(item.Description)) continue;
+        batch.Items.Add(new ConsignmentBatchItem
+        {
+            Description = item.Description.Trim(),
+            Quantity = item.Quantity > 0 ? item.Quantity : 1,
+            ConditionOrFaults = item.ConditionOrFaults ?? "Not specified",
+            EstimatedValue = item.EstimatedValue
+        });
+    }
+
+    if (batch.Items.Count == 0)
+    {
+        return Results.BadRequest(new { error = "At least one item with a valid description is required." });
+    }
+
+    db.ConsignmentBatches.Add(batch);
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        success = true,
+        refCode = batch.RefCode,
+        batchId = batch.Id,
+        itemCount = batch.Items.Count,
+        message = $"Consignment batch created successfully. Your reference code is: {batch.RefCode}. Present this code to the admin when you deliver your items to the warehouse."
+    });
+});
+
+// 19. GET /api/consignment-batches/my - Seller views their own consignment batches
+api.MapGet("/consignment-batches/my", async (AuctionDbContext db) =>
+{
+    var userId = LiveConfig.CurrentUserId;
+    var batches = await db.ConsignmentBatches
+        .Include(cb => cb.Items)
+        .Where(cb => cb.SellerId == userId)
+        .OrderByDescending(cb => cb.CreatedAt)
+        .ToListAsync();
+
+    return Results.Ok(batches.Select(b => new
+    {
+        id = b.Id,
+        refCode = b.RefCode,
+        status = b.Status,
+        createdAt = b.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+        receivedAt = b.ReceivedAt?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+        notes = b.Notes,
+        items = b.Items.Select(i => new
+        {
+            id = i.Id,
+            description = i.Description,
+            quantity = i.Quantity,
+            conditionOrFaults = i.ConditionOrFaults,
+            estimatedValue = i.EstimatedValue,
+            linkedListingId = i.LinkedListingId,
+            status = i.Status
+        })
+    }));
+});
+
+// 20. GET /api/consignment-batches/{refCode} - Admin looks up a batch by reference code
+api.MapGet("/consignment-batches/{refCode}", async (string refCode, AuctionDbContext db) =>
+{
+    var batch = await db.ConsignmentBatches
+        .Include(cb => cb.Seller)
+        .Include(cb => cb.Items)
+        .FirstOrDefaultAsync(cb => cb.RefCode.ToLower() == refCode.ToLower());
+
+    if (batch == null)
+    {
+        return Results.NotFound(new { error = $"No consignment batch found with reference code '{refCode}'. Please verify the code with the seller." });
+    }
+
+    return Results.Ok(new
+    {
+        id = batch.Id,
+        refCode = batch.RefCode,
+        status = batch.Status,
+        createdAt = batch.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+        receivedAt = batch.ReceivedAt?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+        notes = batch.Notes,
+        seller = new
+        {
+            id = batch.Seller?.Id,
+            name = batch.Seller?.Name,
+            email = batch.Seller?.Email,
+            masterAgreementRef = batch.Seller?.MasterAgreementRef
+        },
+        items = batch.Items.Select(i => new
+        {
+            id = i.Id,
+            description = i.Description,
+            quantity = i.Quantity,
+            conditionOrFaults = i.ConditionOrFaults,
+            estimatedValue = i.EstimatedValue,
+            linkedListingId = i.LinkedListingId,
+            status = i.Status
+        })
+    });
+});
+
+// 21. PUT /api/consignment-batches/{id}/receive - Admin marks a batch as physically received
+api.MapPut("/consignment-batches/{id}/receive", async (string id, AuctionDbContext db) =>
+{
+    var adminUserId = LiveConfig.CurrentUserId;
+    var adminUser = await db.Users.FirstOrDefaultAsync(u => u.Id == adminUserId);
+    if (adminUser == null || adminUser.Role != "admin")
+    {
+        return Results.Json(new { error = "Admin privileges required to receive consignment batches." }, statusCode: 403);
+    }
+
+    var batch = await db.ConsignmentBatches
+        .Include(cb => cb.Items)
+        .FirstOrDefaultAsync(cb => cb.Id == id);
+
+    if (batch == null) return Results.NotFound(new { error = "Batch not found" });
+
+    batch.Status = "received";
+    batch.ReceivedAt = DateTime.UtcNow;
+    batch.ReceivedByAdminId = adminUser.Id;
+
+    foreach (var item in batch.Items.Where(i => i.Status == "pending"))
+    {
+        item.Status = "received";
+    }
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { success = true, message = $"Batch {batch.RefCode} marked as received. {batch.Items.Count} items verified." });
+});
+
+// 22. PUT /api/consignment-batches/{batchId}/items/{itemId} - Admin updates an item status
+api.MapPut("/consignment-batches/{batchId}/items/{itemId}", async (string batchId, string itemId, UpdateBatchItemRequest request, AuctionDbContext db) =>
+{
+    var item = await db.ConsignmentBatchItems
+        .FirstOrDefaultAsync(i => i.Id == itemId && i.BatchId == batchId);
+
+    if (item == null) return Results.NotFound(new { error = "Batch item not found" });
+
+    if (!string.IsNullOrEmpty(request.Status)) item.Status = request.Status;
+    if (!string.IsNullOrEmpty(request.Description)) item.Description = request.Description;
+    if (!string.IsNullOrEmpty(request.ConditionOrFaults)) item.ConditionOrFaults = request.ConditionOrFaults;
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { success = true });
+});
+
+// 23. GET /api/users/{id}/seller-agreements - Admin views a seller's signed agreements (full detail)
+api.MapGet("/users/{id}/seller-agreements", async (string id, AuctionDbContext db) =>
+{
+    var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id);
+    if (user == null) return Results.NotFound(new { error = "User not found" });
+
+    var agreements = await db.SellerAgreements
+        .Include(sa => sa.InventoryItems)
+        .Where(sa => sa.SellerId == id)
+        .OrderByDescending(sa => sa.SignedAt)
+        .ToListAsync();
+
+    return Results.Ok(agreements.Select(a => new
+    {
+        id = a.Id,
+        signedAt = a.SignedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+        digitalSignatureBase64 = a.DigitalSignatureBase64,
+        ipAddress = a.IpAddress,
+        bankName = a.BankName,
+        accountHolder = a.AccountHolder,
+        accountNumber = a.AccountNumber,
+        cellPhoneNumber = a.CellPhoneNumber,
+        terms = new
+        {
+            ackCommissionAndVat = a.AckCommissionAndVat,
+            ackPayoutWindow = a.AckPayoutWindow,
+            ackNonReserve = a.AckNonReserve,
+            ackAutoRelistUnsold = a.AckAutoRelistUnsold,
+            ackUnpaidBuyerRelist = a.AckUnpaidBuyerRelist,
+            ackRefundAdminFee = a.AckRefundAdminFee,
+            ackReceivedInfoLetter = a.AckReceivedInfoLetter
+        },
+        inventoryItems = a.InventoryItems.Select(i => new
+        {
+            description = i.Description,
+            quantity = i.Quantity,
+            conditionOrFaults = i.ConditionOrFaults
+        })
+    }));
+});
+
 app.Run();
 
 // Local Expiration Scheduling & Seeding Functions (Top-level statements nested logic helper)
@@ -1009,11 +1283,11 @@ static async Task SeedDatabaseAsync(AuctionDbContext db)
 
     var users = new List<User>
     {
-        new User { Id = "buyer_1", Name = "John Doe", Email = "john@deals.co.za", Role = "trader", IdNumber = "9001015012083", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "First National Bank", AccountHolder = "John Doe", AccountNumber = "62012345678" },
+        new User { Id = "buyer_1", Name = "John Doe", Email = "john@deals.co.za", Role = "trader", IdNumber = "9001015012083", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, SellerAgreementSigned = true, MasterAgreementRef = "SIS-2026-002", SellerAgreementSignedAt = DateTime.UtcNow.AddDays(-30), BankName = "First National Bank", AccountHolder = "John Doe", AccountNumber = "62012345678" },
         new User { Id = "buyer_2", Name = "Jane Smith", Email = "jane@deals.co.za", Role = "trader", IdNumber = "9210155099081", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Standard Bank", AccountHolder = "Jane Smith", AccountNumber = "10987654321" },
-        new User { Id = "seller_1", Name = "Alice Vance", Email = "alice@shop.co.za", Role = "trader", IdNumber = "8805205033087", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, BankName = "Capitec Bank", AccountHolder = "Alice Vance", AccountNumber = "1543267890" },
+        new User { Id = "seller_1", Name = "Alice Vance", Email = "alice@shop.co.za", Role = "trader", IdNumber = "8805205033087", IsBuyer = true, IsSeller = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, SellerAgreementSigned = true, MasterAgreementRef = "SIS-2026-001", SellerAgreementSignedAt = DateTime.UtcNow.AddDays(-10), BankName = "Capitec Bank", AccountHolder = "Alice Vance", AccountNumber = "1543267890" },
         new User { Id = "user_banned", Name = "Bob Miller (Banned User)", Email = "bob@banned.co.za", Role = "trader", IdNumber = "8503125011082", IsBuyer = true, IsSeller = false, AccountStatus = "Banned", HasLatePayments = true, DeactivationReason = "Permanent Ban: Unpaid buyer invoice INV-9901 overdue by 14 days.", IsDocumentCertified = false, SubmittedSellerForm = false },
-        new User { Id = "admin", Name = "Platform Administrator", Email = "admin@auctionsystem.co.za", Role = "admin", IsBuyer = false, IsSeller = true, IsAdmin = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true }
+        new User { Id = "admin", Name = "Platform Administrator", Email = "admin@auctionsystem.co.za", Role = "admin", IsBuyer = false, IsSeller = true, IsAdmin = true, AccountStatus = "Approved", IsDocumentCertified = true, SubmittedSellerForm = true, SellerAgreementSigned = true, MasterAgreementRef = "SIS-2026-ADMIN", SellerAgreementSignedAt = DateTime.UtcNow.AddDays(-100) }
     };
     db.Users.AddRange(users);
     await db.SaveChangesAsync();
@@ -1190,7 +1464,8 @@ public record CreateListingRequest(
     string DurationMinutes,
     string? SellerId,
     List<string>? Images,
-    string? ConsignmentFormRef
+    string? ConsignmentFormRef,
+    string? BatchItemId
 );
 
 public record BidRequest(
@@ -1242,4 +1517,22 @@ public record UpdateBankingSettingsRequest(
     string? SwiftCode,
     string? SupportEmail,
     string? SupportPhone
+);
+
+public record CreateConsignmentBatchRequest(
+    List<ConsignmentBatchItemDto> Items,
+    string? Notes
+);
+
+public record ConsignmentBatchItemDto(
+    string Description,
+    int Quantity,
+    string? ConditionOrFaults,
+    decimal EstimatedValue
+);
+
+public record UpdateBatchItemRequest(
+    string? Status,
+    string? Description,
+    string? ConditionOrFaults
 );

@@ -18,6 +18,8 @@ public class AuctionDbContext : DbContext
     public DbSet<SellerAgreement> SellerAgreements => Set<SellerAgreement>();
     public DbSet<SellerInventoryItem> SellerInventoryItems => Set<SellerInventoryItem>();
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
+    public DbSet<ConsignmentBatch> ConsignmentBatches => Set<ConsignmentBatch>();
+    public DbSet<ConsignmentBatchItem> ConsignmentBatchItems => Set<ConsignmentBatchItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,5 +92,21 @@ public class AuctionDbContext : DbContext
             .WithMany()
             .HasForeignKey(i => i.SellerId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ConsignmentBatch>()
+            .HasOne(cb => cb.Seller)
+            .WithMany()
+            .HasForeignKey(cb => cb.SellerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ConsignmentBatch>()
+            .HasIndex(cb => cb.RefCode)
+            .IsUnique();
+
+        modelBuilder.Entity<ConsignmentBatchItem>()
+            .HasOne(cbi => cbi.Batch)
+            .WithMany(cb => cb.Items)
+            .HasForeignKey(cbi => cbi.BatchId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

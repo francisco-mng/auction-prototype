@@ -20,7 +20,10 @@ export default function AuctionDetail({ params }) {
   const unwrappedParams = React.use(params);
   const { id } = unwrappedParams;
   
-  const { listings, currentUser, toggleWatchlist, watchlist } = useAuctions();
+  const { listings, currentUser, toggleWatchlist, watchlist, activeConfig } = useAuctions();
+  const buyerRate = activeConfig?.buyerPremiumRate ?? 0.10;
+  const vatRate = activeConfig?.vatRate ?? 0.15;
+  const effectivePct = ((buyerRate + (buyerRate * vatRate)) * 100).toFixed(1);
   
   const placeBidMutation = usePlaceBidMutation(id, currentUser?.id);
   const setupAutoBidMutation = useSetupAutoBidMutation(id, currentUser?.id);
@@ -37,8 +40,8 @@ export default function AuctionDetail({ params }) {
   // Get pricing calculations
   const calculateFees = (val) => {
     const num = parseFloat(val) || 0;
-    const commission = num * 0.10;
-    const vat = commission * 0.15;
+    const commission = num * buyerRate;
+    const vat = commission * vatRate;
     const total = num + commission + vat;
     return {
       commission: commission.toFixed(2),
@@ -206,7 +209,7 @@ export default function AuctionDetail({ params }) {
                   ⚠️ Platform Commissions Notice
                 </h4>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
-                  A **10% Buyer&apos;s Commission** plus **15% VAT on the commission** is added to the final bidding price. Total commission = 11.5% of the final bid. Collection or courier services can be arranged upon invoice settlement.
+                  A **{(buyerRate * 100).toFixed(0)}% Buyer&apos;s Commission** plus **{(vatRate * 100).toFixed(0)}% VAT on the commission** is added to the final bidding price. Total effective commission = {effectivePct}% of the final bid. Collection or courier services can be arranged upon invoice settlement.
                 </p>
               </div>
             </div>
@@ -360,11 +363,11 @@ export default function AuctionDetail({ params }) {
                           <span>R {(parseFloat(bidAmount) || 0).toLocaleString()}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem', color: 'var(--text-muted)' }}>
-                          <span>Commission (10%):</span>
+                          <span>Commission ({(buyerRate * 100).toFixed(0)}%):</span>
                           <span>R {parseFloat(bidFees.commission).toLocaleString()}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', color: 'var(--text-muted)' }}>
-                          <span>VAT (15% on commission):</span>
+                          <span>VAT ({(vatRate * 100).toFixed(0)}% on commission):</span>
                           <span>R {parseFloat(bidFees.vat).toLocaleString()}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-color)', paddingTop: '0.4rem', fontWeight: '700' }}>

@@ -41,10 +41,11 @@ We mapped the mock document-based JSON structure to relational tables inside:
 - **[MultiPhotoGallery.jsx](file:///d:/antigravity/auction%20prototype/src/components/MultiPhotoGallery.jsx):** Interactive multi-photo gallery featuring main stage image view, scrollable thumbnail selector strip, hover zoom effect, and full-screen lightbox modal preview (*Plan 22 completed*).
 - **[SellerInformationSheetModal.jsx](file:///d:/antigravity/auction%20prototype/src/components/SellerInformationSheetModal.jsx):** Refactored to native Vanilla CSS glassmorphism styling, fixing unstyled raw modal overlay issues (*Plan 23 completed*).
 - **Header Navigation & Dashboard Overhaul**: Integrated primary `DASHBOARD` nav link, mapped `WATCHLIST` and `INVOICES` to `/dashboard?tab=*`, and added route redirect aliases under `src/app/buyer/` (*Plan 23 completed*).
-- **Admin 24/7 Consignment Intake**: Unlocked 24/7 lot publishing for Admins with physical `ConsignmentFormRef` paper-trail code tracking (*Plan 23 completed*).
-- **Admin Consignment Lot Form**: Admins publish lots with Consignor (Seller) selector, category picker, duration options, multi-photo drag-and-drop file uploader (`POST /api/uploads`), and Seller Info Sheet Ref # input.
-- **Seller Consignment Desk**: Read-only tracking of consigned lots + payout statements.
-- **RBAC Visual Locks**: 🔒 Admin Authorization Required, 🔒 Conflict of Interest, 🔒 Account Moderation Lock.
+- **Dynamic Commission System & Global Rate Binding**: Replaced static percentage strings with live `activeConfig` rates across auction details, seller agreement disclosures, invoice PDFs, dashboard headers, and layout footers (*Plan 24 completed*).
+- **Master Consignment & Consignor Auto-Lookup**: Implemented `GET /api/users/{id}/consignor-profile` and auto-filled Consignor Profile Card on `/admin/lots`, displaying verified bank details, FICA status, and Master Agreement references (`#SIS-2026-001`) (*Plan 25 completed*).
+- **Consignment Batch Ref Code System & Fast Warehouse Intake**: Implemented `ConsignmentBatch` & `ConsignmentBatchItem` models, pre-registration UI with 3-step UX instructions, unique Ref Code generation (`D4A-2026-0001`), admin batch quick-lookup bar, and single-click lot quick-fill (*Plan 26 completed*).
+- **Consignment Batch Summary PDF Engine & Signed Agreement Audit Viewer**: Created `ConsignmentBatchPDFModal.jsx` for A4 intake paper manifests and `AdminAgreementViewerModal.jsx` for legal compliance audits displaying acknowledged T&Cs, banking snapshot, and base64 canvas signature (*Plan 26 completed*).
+- **Strict Legal Qualification Gate**: Enforced `SellerAgreementSigned == true` requirement in `SellerQualificationService.cs` so lots cannot be published without explicit digital T&C consent (*Plan 26 completed*).
 - **Paginated Auction Grid**: Items per page (3/6/9/12/All), page navigation, item count summary.
 - **Invoice PDF Modal**: Printable tax invoice + seller payout statement.
 - **Two-Stage Bid Button**: Confirm before commit UX to prevent accidental bids.

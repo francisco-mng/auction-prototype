@@ -69,7 +69,8 @@ export default function InvoicePDFModal({ invoice, onClose }) {
     const commission = invoice.commission?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00';
     const vat = invoice.vat?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00';
     const totalAmount = invoice.totalAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00';
-    const ratePercent = (( (isBuyer ? invoice.appliedBuyerRate : invoice.appliedSellerRate) || 0) * 100).toFixed(1);
+    const ratePercent = isBuyer ? ((invoice.appliedBuyerRate || 0.10) * 100).toFixed(0) : ((invoice.appliedSellerRate || 0.08) * 100).toFixed(0);
+    const vatPercent = ((invoice.appliedVatRate || 0.15) * 100).toFixed(0);
     const dateFormatted = new Date(invoice.createdAt).toLocaleDateString();
 
     const invoiceHtml = `
@@ -221,7 +222,7 @@ export default function InvoicePDFModal({ invoice, onClose }) {
                 <th>Item Description</th>
                 <th class="right">Hammer Price</th>
                 <th class="right">${isBuyer ? 'Buyer Premium' : 'Seller Commission'} (${ratePercent}%)</th>
-                <th class="right">VAT (15%)</th>
+                <th class="right">VAT (${vatPercent}%)</th>
                 <th class="right">${isBuyer ? 'Total Owed' : 'Net Payout'}</th>
               </tr>
             </thead>
@@ -330,7 +331,7 @@ export default function InvoicePDFModal({ invoice, onClose }) {
                   <th style={thStyle}>Item Description</th>
                   <th style={thStyleRight}>Hammer Price</th>
                   <th style={thStyleRight}>{isBuyer ? 'Buyer Premium' : 'Seller Commission'}</th>
-                  <th style={thStyleRight}>VAT (15%)</th>
+                  <th style={thStyleRight}>VAT ({((invoice.appliedVatRate || 0.15) * 100).toFixed(0)}%)</th>
                   <th style={thStyleRight}>{isBuyer ? 'Total Owed' : 'Net Payout'}</th>
                 </tr>
               </thead>

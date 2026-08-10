@@ -129,6 +129,21 @@ public class SellerQualificationService
             );
         }
 
+        if (!user.SellerAgreementSigned)
+        {
+            return new QualificationResult(
+                CanSell: false,
+                AccountApproved: true,
+                DocumentsCertified: documentsCertified,
+                HasLatePayments: false,
+                SubmittedSellerForm: submittedSellerForm,
+                BankName: user.BankName,
+                AccountHolder: user.AccountHolder,
+                AccountNumber: user.AccountNumber,
+                Reason: "Seller must digitally sign the Master Consignment Agreement before items can be listed. The seller can sign from their Dashboard → Seller Consignment Desk."
+            );
+        }
+
         if (!user.IsSeller)
         {
             user.IsSeller = true;

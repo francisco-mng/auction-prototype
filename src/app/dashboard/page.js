@@ -7,6 +7,7 @@ import InvoicePDFModal from '@/components/InvoicePDFModal.jsx';
 import AdminCommissionRatesModal from '@/components/AdminCommissionRatesModal';
 import AdminBankingSettingsModal from '@/components/AdminBankingSettingsModal';
 import SellerInformationSheetModal from '@/components/SellerInformationSheetModal';
+import SellerConsignmentBatchManager from '@/components/SellerConsignmentBatchManager';
 
 export default function Dashboard() {
   const { 
@@ -17,8 +18,9 @@ export default function Dashboard() {
     activeConfig,
     payInvoice, 
     allUsers, 
-    refreshData 
+    refreshData
   } = useAuctions();
+  const buyerPct = activeConfig?.buyerPremiumRate ? (activeConfig.buyerPremiumRate * 100).toFixed(0) : '10';
 
   // Determine starting tab based on user role
   const [activeTab, setActiveTab] = useState('buyer');
@@ -216,7 +218,7 @@ export default function Dashboard() {
                         <th>Invoice Ref</th>
                         <th>Auction Description</th>
                         <th>Hammer Price</th>
-                        <th>Premium (10%) + VAT</th>
+                        <th>Premium ({buyerPct}%) + VAT</th>
                         <th>Total Owed</th>
                         <th>Status</th>
                         <th>Actions</th>
@@ -406,6 +408,12 @@ export default function Dashboard() {
                 </button>
               </div>
             </div>
+
+            {/* Consignment Batch Pre-Registration & Tracking */}
+            <SellerConsignmentBatchManager 
+              currentUser={currentUser} 
+              onOpenSellerSheet={() => setShowSellerSheet(true)} 
+            />
 
             {/* Consigned Lots Inventory */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
@@ -851,6 +859,8 @@ export default function Dashboard() {
       <SellerInformationSheetModal
         isOpen={showSellerSheet}
         onClose={() => setShowSellerSheet(false)}
+        currentUser={currentUser}
+        onSubmitted={() => refreshData()}
       />
     </div>
   );
