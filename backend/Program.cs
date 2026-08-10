@@ -61,6 +61,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("CorsPolicy");
+app.UseStaticFiles();
 app.UseHttpsRedirection();
 
 // SignalR Hub mapping
@@ -105,6 +106,8 @@ api.MapGet("/auctions", async (AuctionDbContext db) =>
             endTime = l.EndTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
             status = l.Status,
             image = l.Image,
+            images = l.Images,
+            consignmentFormRef = l.ConsignmentFormRef,
             version = l.Version,
             bids = l.Bids.OrderBy(b => b.Timestamp).Select(b => new
             {
@@ -158,12 +161,6 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
         return Results.BadRequest(new { error = $"Consignor {seller.Name} is not yet fully qualified to sell: {qual.Reason}" });
     }
 
-    var hoursCheck = SellerQualificationService.ValidateDropOffBusinessHours(DateTime.UtcNow);
-    if (!hoursCheck.IsValid)
-    {
-        return Results.BadRequest(new { error = hoursCheck.Message });
-    }
-
     if (string.IsNullOrEmpty(request.Title) || string.IsNullOrEmpty(request.Description) ||
         string.IsNullOrEmpty(request.Category) || request.StartingBid <= 0 ||
         string.IsNullOrEmpty(request.DurationMinutes))
@@ -196,6 +193,10 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
         }
     }
 
+    var imageList = (request.Images != null && request.Images.Count > 0)
+        ? request.Images
+        : new List<string> { "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80" };
+
     var newListing = new Listing
     {
         Id = newLotId,
@@ -208,7 +209,9 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
         StartTime = startTime,
         EndTime = endTime,
         Status = "active",
-        Image = "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80",
+        Image = imageList.First(),
+        ImagesJson = System.Text.Json.JsonSerializer.Serialize(imageList),
+        ConsignmentFormRef = !string.IsNullOrWhiteSpace(request.ConsignmentFormRef) ? request.ConsignmentFormRef : $"SIS-{DateTime.UtcNow:yyyyMMdd}-{listingCount + 1}",
         Version = 1
     };
 
@@ -225,6 +228,8 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
             description = newListing.Description,
             category = newListing.Category,
             image = newListing.Image,
+            images = newListing.Images,
+            consignmentFormRef = newListing.ConsignmentFormRef,
             startingBid = newListing.StartingBid,
             currentBid = newListing.CurrentBid,
             highBidder = newListing.HighBidderId,
@@ -237,6 +242,55 @@ api.MapPost("/auctions", async (CreateListingRequest request, AuctionDbContext d
         }
     });
 });
+
+// 2b. POST /api/uploads - Upload multi-part image files
+api.MapPost("/uploads", async (HttpContext context) =>
+{
+    if (!context.Request.HasFormContentType)
+    {
+        return Results.BadRequest(new { error = "Request must be multipart/form-data." });
+    }
+
+    var form = await context.Request.ReadFormAsync();
+    var files = form.Files;
+
+    if (files.Count == 0)
+    {
+        return Results.BadRequest(new { error = "No files uploaded." });
+    }
+
+    var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+    if (!Directory.Exists(uploadsFolder))
+    {
+        Directory.CreateDirectory(uploadsFolder);
+    }
+
+    var savedUrls = new List<string>();
+    var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+
+    foreach (var file in files)
+    {
+        if (file.Length == 0) continue;
+
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!allowedExtensions.Contains(ext))
+        {
+            return Results.BadRequest(new { error = $"Unsupported file extension '{ext}'. Allowed: jpg, jpeg, png, webp, gif." });
+        }
+
+        var uniqueFileName = $"{Guid.NewGuid():N}_{Path.GetFileNameWithoutExtension(file.FileName)}{ext}";
+        var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        savedUrls.Add($"/uploads/{uniqueFileName}");
+    }
+
+    return Results.Ok(new { urls = savedUrls });
+}).DisableAntiforgery();
 
 // 3. POST /api/auctions/{id}/bid - Place a manual bid or register/update an auto-bid
 api.MapPost("/auctions/{id}/bid", async (string id, BidRequest request, BiddingService biddingService, IHubContext<AuctionHub> hubContext, AuctionDbContext db) =>
@@ -1134,7 +1188,9 @@ public record CreateListingRequest(
     string Category,
     decimal StartingBid,
     string DurationMinutes,
-    string? SellerId
+    string? SellerId,
+    List<string>? Images,
+    string? ConsignmentFormRef
 );
 
 public record BidRequest(

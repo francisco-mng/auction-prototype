@@ -24,10 +24,44 @@ export default function AdminLotsPage() {
   const [newDescription, setNewDescription] = useState('');
   const [newStartingBid, setNewStartingBid] = useState('');
   const [newDuration, setNewDuration] = useState('weekly');
+  const [consignmentFormRef, setConsignmentFormRef] = useState('');
+  const [uploadedImages, setUploadedImages] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
   const [formMsg, setFormMsg] = useState(null);
   const [formMsgType, setFormMsgType] = useState('info');
 
   if (!currentUser || currentUser.role !== 'admin') return null;
+
+  const handleFileUpload = async (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setIsUploading(true);
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      formData.append('files', files[i]);
+    }
+
+    try {
+      const res = await fetch('http://localhost:5000/api/uploads', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || 'Failed to upload images');
+      }
+      setUploadedImages((prev) => [...prev, ...data.urls]);
+    } catch (err) {
+      alert(`Upload error: ${err.message}`);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleRemoveImage = (indexToRemove) => {
+    setUploadedImages((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
 
   const handleCreateListing = async (e) => {
     e.preventDefault();
@@ -50,7 +84,9 @@ export default function AdminLotsPage() {
           description: newDescription,
           startingBid: parseFloat(newStartingBid),
           durationMinutes: newDuration,
-          sellerId: selectedSellerId
+          sellerId: selectedSellerId,
+          images: uploadedImages,
+          consignmentFormRef: consignmentFormRef.trim()
         })
       });
       const data = await res.json();
@@ -67,9 +103,11 @@ export default function AdminLotsPage() {
       setNewDescription('');
       setNewStartingBid('');
       setNewDuration('weekly');
+      setConsignmentFormRef('');
       setCustomCategory('');
       setIsCustom(false);
       setNewCategory('Tools & Machinery');
+      setUploadedImages([]);
 
       // Refresh listings
       await refreshData();
@@ -229,6 +267,18 @@ export default function AdminLotsPage() {
             </select>
           </div>
 
+          <div>
+            <label className="form-label" htmlFor="sis-ref">Seller Information Sheet Ref # (Optional)</label>
+            <input
+              id="sis-ref"
+              type="text"
+              value={consignmentFormRef}
+              onChange={(e) => setConsignmentFormRef(e.target.value)}
+              placeholder="e.g. SIS-2026-1042"
+              className="form-input"
+            />
+          </div>
+
           <div style={{ gridColumn: '1 / -1' }}>
             <label className="form-label" htmlFor="lot-description">Full Description & Fault Notes *</label>
             <textarea
@@ -240,6 +290,67 @@ export default function AdminLotsPage() {
               placeholder="Detailed technical specifications, condition report, faults, and drop-off inspection notes..."
               className="form-input"
             />
+          </div>
+
+          {/* Multi-Photo Upload Field */}
+          <div style={{ gridColumn: '1 / -1', background: 'var(--bg-secondary)', padding: '1.25rem', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border-color)' }}>
+            <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>📷 Multi-Photo Gallery Uploads (Optional)</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>JPG, PNG, WEBP (Max 10MB per photo)</span>
+            </label>
+            <input 
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={handleFileUpload}
+              className="form-input"
+              style={{ padding: '0.5rem' }}
+              disabled={isUploading}
+            />
+            {isUploading && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', display: 'block', marginTop: '0.5rem' }}>
+                ⏳ Uploading image assets...
+              </span>
+            )}
+
+            {/* Thumbnail Row */}
+            {uploadedImages.length > 0 && (
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                {uploadedImages.map((imgUrl, idx) => (
+                  <div key={idx} style={{ position: 'relative', width: '80px', height: '80px', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img 
+                      src={`http://localhost:5000${imgUrl}`} 
+                      alt={`Uploaded preview ${idx + 1}`} 
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(idx)}
+                      style={{
+                        position: 'absolute',
+                        top: '4px',
+                        right: '4px',
+                        background: 'rgba(244, 63, 94, 0.85)',
+                        color: '#FFF',
+                        border: 'none',
+                        borderRadius: '50%',
+                        width: '20px',
+                        height: '20px',
+                        fontSize: '0.75rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                      title="Remove image"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div style={{ gridColumn: '1 / -1', textAlign: 'right' }}>

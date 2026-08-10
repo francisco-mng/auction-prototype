@@ -11,14 +11,17 @@ export default function DigitalSignatureCanvas({ onSave, onClear }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    if (ctx) {
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
   }, []);
 
   const getPos = (e) => {
     const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
@@ -31,32 +34,45 @@ export default function DigitalSignatureCanvas({ onSave, onClear }) {
   const startDrawing = (e) => {
     setIsDrawing(true);
     const pos = getPos(e);
-    const ctx = canvasRef.current.getContext('2d');
-    ctx.beginPath();
-    ctx.moveTo(pos.x, pos.y);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
   };
 
   const draw = (e) => {
     if (!isDrawing) return;
     const pos = getPos(e);
-    const ctx = canvasRef.current.getContext('2d');
-    ctx.lineTo(pos.x, pos.y);
-    ctx.stroke();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
     setHasSigned(true);
   };
 
   const stopDrawing = () => {
     setIsDrawing(false);
-    if (hasSigned && onSave) {
-      const dataUrl = canvasRef.current.toDataURL('image/png');
-      onSave(dataUrl);
+    if (hasSigned && onSave && canvasRef.current) {
+      try {
+        const dataUrl = canvasRef.current.toDataURL('image/png');
+        onSave(dataUrl);
+      } catch { }
     }
   };
 
   const clearCanvas = () => {
     const canvas = canvasRef.current;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
     setHasSigned(false);
     if (onClear) onClear();
   };

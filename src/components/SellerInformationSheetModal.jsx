@@ -112,62 +112,107 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 999,
+        background: 'rgba(0, 0, 0, 0.75)',
+        backdropFilter: 'blur(8px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1.5rem',
+        overflowY: 'auto'
+      }}
       onClick={handleBackdropClick}
       role="dialog"
       aria-modal="true"
       aria-label="Seller Information Sheet and Agreement"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col my-auto">
+      <div 
+        className="glass-panel"
+        style={{
+          width: '100%',
+          maxWidth: '900px',
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border-color)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
+          overflow: 'hidden',
+          margin: 'auto'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-gradient-to-r from-amber-500/10 to-transparent">
+        <div 
+          style={{
+            padding: '1.25rem 1.5rem',
+            borderBottom: '1px solid var(--border-color)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            background: 'linear-gradient(135deg, rgba(217, 119, 6, 0.15), transparent)'
+          }}
+        >
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <span style={{ fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--accent-gold)' }}>
               Auctions Trading SA
             </span>
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+            <h2 style={{ fontSize: '1.35rem', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
               Seller Information Sheet & Agreement
             </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-2xl font-bold p-1"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-secondary)',
+              fontSize: '1.75rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              lineHeight: 1
+            }}
           >
             &times;
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-6 flex-1 text-sm text-slate-700 dark:text-slate-300">
+        <form onSubmit={handleSubmit} style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.5rem', flex: 1 }}>
           {error && (
-            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 font-medium">
+            <div className="badge badge-closed" style={{ width: '100%', padding: '0.75rem', justifyContent: 'center' }}>
               {error}
             </div>
           )}
 
-          {/* User Meta */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-800">
+          {/* User Meta Card */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', padding: '1rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
             <div>
-              <span className="block text-xs text-slate-500 uppercase font-semibold">Seller Name</span>
-              <span className="font-semibold text-slate-900 dark:text-white">{currentUser?.name || 'N/A'}</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '600' }}>Seller Name</span>
+              <span style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.95rem' }}>{currentUser?.name || 'N/A'}</span>
             </div>
             <div>
-              <span className="block text-xs text-slate-500 uppercase font-semibold">Email / Account</span>
-              <span className="font-semibold text-slate-900 dark:text-white">{currentUser?.email || 'N/A'}</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '600' }}>Email / Account</span>
+              <span style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.95rem' }}>{currentUser?.email || 'N/A'}</span>
             </div>
             <div>
-              <span className="block text-xs text-slate-500 uppercase font-semibold">ID Number</span>
-              <span className="font-semibold text-slate-900 dark:text-white">{currentUser?.idNumber || 'Standard Verification'}</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '600' }}>ID Number</span>
+              <span style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.95rem' }}>{currentUser?.idNumber || 'Standard Verification'}</span>
             </div>
           </div>
 
           {/* Terms & Conditions Acknowledgments */}
-          <div className="space-y-3">
-            <h3 className="font-bold text-slate-900 dark:text-white text-base border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', marginBottom: '0.75rem' }}>
               Seller Acknowledgments & Terms
             </h3>
             
-            <div className="space-y-2">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {[
                 { key: 'commission', label: '1. A 15% commission fee plus VAT on commission will be deducted from the selling price of goods.' },
                 { key: 'payout', label: '2. Payment for goods sold on auction will be completed on the 7th working day following auction conclusion.' },
@@ -178,125 +223,129 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
                 { key: 'refundFee', label: '7. Seller is responsible for accurate item descriptions. Faulty description refunds incur a 15% admin fee plus courier & repair deductions from payouts.' },
                 { key: 'infoLetter', label: '8. I confirm I have read and agree to the Seller Information Letter & Policies.' }
               ].map(({ key, label }) => (
-                <label key={key} className="flex items-start gap-3 p-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800/30 cursor-pointer">
+                <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', padding: '0.5rem', borderRadius: 'var(--radius-sm)', cursor: 'pointer', background: 'rgba(255,255,255,0.01)' }}>
                   <input
                     type="checkbox"
                     checked={terms[key]}
                     onChange={(e) => setTerms({ ...terms, [key]: e.target.checked })}
-                    className="mt-1 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                    style={{ marginTop: '0.2rem', accentColor: 'var(--accent-gold)', width: '16px', height: '16px', flexShrink: 0 }}
                   />
-                  <span className="text-xs leading-relaxed">{label}</span>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: '1.4' }}>{label}</span>
                 </label>
               ))}
             </div>
           </div>
 
           {/* Banking Details */}
-          <div className="space-y-3">
-            <h3 className="font-bold text-slate-900 dark:text-white text-base border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', marginBottom: '0.75rem' }}>
               Payout Banking Details
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bank Name *</label>
+                <label className="form-label">Bank Name *</label>
                 <input
                   type="text"
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
                   placeholder="e.g. First National Bank / Capitec"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="form-input"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Account Holder Name *</label>
+                <label className="form-label">Account Holder Name *</label>
                 <input
                   type="text"
                   value={accountHolder}
                   onChange={(e) => setAccountHolder(e.target.value)}
                   placeholder="Full name on bank account"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="form-input"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Account Number *</label>
+                <label className="form-label">Account Number *</label>
                 <input
                   type="text"
                   value={accountNumber}
                   onChange={(e) => setAccountNumber(e.target.value)}
                   placeholder="Bank Account Number"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="form-input"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Cell Phone Number</label>
+                <label className="form-label">Cell Phone Number</label>
                 <input
                   type="text"
                   value={cellPhoneNumber}
                   onChange={(e) => setCellPhoneNumber(e.target.value)}
                   placeholder="Contact cell number"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="form-input"
                 />
               </div>
             </div>
           </div>
 
           {/* Inventory Form */}
-          <div className="space-y-3">
-            <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', marginBottom: '0.75rem' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)', margin: 0 }}>
                 Lot Goods Inventory (Items to Sell)
               </h3>
               <button
                 type="button"
                 onClick={handleAddInventoryRow}
-                className="px-3 py-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-xs font-bold rounded-lg transition"
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: '0.75rem' }}
               >
                 + Add Item
               </button>
             </div>
             
-            <div className="space-y-3">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {inventory.map((item, index) => (
-                <div key={index} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-slate-800/40 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
-                  <div className="md:col-span-6">
+                <div key={index} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 2fr auto', gap: '0.75rem', alignItems: 'center', background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                  <div>
                     <input
                       type="text"
                       placeholder="Item Description (e.g. Samsung 55 Smart TV)"
                       value={item.description}
                       onChange={(e) => handleInventoryChange(index, 'description', e.target.value)}
-                      className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-1 focus:ring-amber-500"
+                      className="form-input"
+                      style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
                     />
                   </div>
-                  <div className="md:col-span-2">
+                  <div>
                     <input
                       type="number"
                       min={1}
                       placeholder="Qty"
                       value={item.quantity}
                       onChange={(e) => handleInventoryChange(index, 'quantity', parseInt(e.target.value) || 1)}
-                      className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-1 focus:ring-amber-500"
+                      className="form-input"
+                      style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
                     />
                   </div>
-                  <div className="md:col-span-3">
+                  <div>
                     <input
                       type="text"
                       placeholder="Condition / Faults"
                       value={item.conditionOrFaults}
                       onChange={(e) => handleInventoryChange(index, 'conditionOrFaults', e.target.value)}
-                      className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-1 focus:ring-amber-500"
+                      className="form-input"
+                      style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
                     />
                   </div>
-                  <div className="md:col-span-1 text-right">
+                  <div>
                     {inventory.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleRemoveInventoryRow(index)}
-                        className="text-rose-500 hover:text-rose-700 text-xs font-bold p-1"
+                        style={{ background: 'none', border: 'none', color: 'var(--accent-rose)', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}
                       >
-                        Remove
+                        ✕
                       </button>
                     )}
                   </div>
@@ -306,8 +355,8 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
           </div>
 
           {/* Digital Signature Canvas */}
-          <div className="space-y-3">
-            <h3 className="font-bold text-slate-900 dark:text-white text-base border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', marginBottom: '0.75rem' }}>
               Digital Signature *
             </h3>
             <DigitalSignatureCanvas
@@ -317,18 +366,18 @@ export default function SellerInformationSheetModal({ isOpen, onClose, currentUs
           </div>
 
           {/* Actions */}
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold transition"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-lg shadow-amber-500/20 disabled:opacity-50 transition"
+              className="btn btn-primary"
             >
               {submitting ? 'Signing & Submitting...' : 'Sign & Submit Seller Agreement'}
             </button>

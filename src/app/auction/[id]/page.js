@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
 import CountdownTimer from '@/components/CountdownTimer';
 import TwoStageInlineBidButton from '@/components/TwoStageInlineBidButton';
+import MultiPhotoGallery from '@/components/MultiPhotoGallery';
 import { usePlaceBidMutation, useSetupAutoBidMutation } from '@/hooks/use-auction-queries';
 
 // Local helper to avoid importing backend 'fs' module in client-side code
@@ -163,37 +164,14 @@ export default function AuctionDetail({ params }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {/* Card Block */}
           <div className="glass-panel" style={{ overflow: 'hidden' }}>
-            {/* Visual Container */}
-            {(() => {
-              let categoryGradient = 'linear-gradient(135deg, #2B2B2B, #B3B3B3)';
-              let categoryIcon = '📦';
-
-              if (lot.category === 'Tools & Machinery') {
-                categoryGradient = 'linear-gradient(135deg, #1C1C1C, #B3B3B3)';
-                categoryIcon = '⚙️';
-              } else if (lot.category === 'Gadgets & Electronics') {
-                categoryGradient = 'linear-gradient(135deg, #FFFFFF, #D4D4D4)';
-                categoryIcon = '💻';
-              } else if (lot.category === 'Furniture') {
-                categoryGradient = 'linear-gradient(135deg, #D4D4D4, #2B2B2B)';
-                categoryIcon = '🛋️';
-              }
-
-              return (
-                <div 
-                  style={{ 
-                    height: '320px', 
-                    background: categoryGradient, 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    fontSize: '6rem'
-                  }}
-                >
-                  {categoryIcon}
-                </div>
-              );
-            })()}
+            {/* Visual Container / Multi-Photo Gallery */}
+            <div style={{ padding: '1.5rem 1.5rem 0 1.5rem' }}>
+              <MultiPhotoGallery 
+                images={lot.images || (lot.image ? [lot.image] : [])} 
+                title={lot.title} 
+                category={lot.category} 
+              />
+            </div>
 
             {/* Content Area */}
             <div style={{ padding: '2rem' }}>
@@ -201,7 +179,10 @@ export default function AuctionDetail({ params }) {
                 <div>
                   <span className="badge badge-active" style={{ marginBottom: '0.5rem' }}>{lot.category}</span>
                   <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>{lot.title}</h1>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Lot Reference: #{lot.id} | Listed by: {lot.sellerId === 'seller_1' ? 'Alice Vance (Seller)' : lot.sellerId}</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                    Lot Reference: #{lot.id} | Listed by: {lot.sellerId === 'seller_1' ? 'Alice Vance (Seller)' : lot.sellerId}
+                    {lot.consignmentFormRef && ` | 📄 Form Ref: #${lot.consignmentFormRef}`}
+                  </span>
                 </div>
 
                 {currentUser && currentUser.role === 'buyer' && (

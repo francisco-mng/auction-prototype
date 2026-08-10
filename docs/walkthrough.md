@@ -38,7 +38,11 @@ We mapped the mock document-based JSON structure to relational tables inside:
 - **[use-auction-queries.js](file:///d:/antigravity/auction%20prototype/src/hooks/use-auction-queries.js):** TanStack Query mutations with optimistic updates and automatic rollback on conflict (409).
 
 ### 6. Key Frontend Features Delivered
-- **Admin Consignment Lot Form**: Admins publish lots with Consignor (Seller) selector, category picker, duration options (1min/3min/10min/weekly).
+- **[MultiPhotoGallery.jsx](file:///d:/antigravity/auction%20prototype/src/components/MultiPhotoGallery.jsx):** Interactive multi-photo gallery featuring main stage image view, scrollable thumbnail selector strip, hover zoom effect, and full-screen lightbox modal preview (*Plan 22 completed*).
+- **[SellerInformationSheetModal.jsx](file:///d:/antigravity/auction%20prototype/src/components/SellerInformationSheetModal.jsx):** Refactored to native Vanilla CSS glassmorphism styling, fixing unstyled raw modal overlay issues (*Plan 23 completed*).
+- **Header Navigation & Dashboard Overhaul**: Integrated primary `DASHBOARD` nav link, mapped `WATCHLIST` and `INVOICES` to `/dashboard?tab=*`, and added route redirect aliases under `src/app/buyer/` (*Plan 23 completed*).
+- **Admin 24/7 Consignment Intake**: Unlocked 24/7 lot publishing for Admins with physical `ConsignmentFormRef` paper-trail code tracking (*Plan 23 completed*).
+- **Admin Consignment Lot Form**: Admins publish lots with Consignor (Seller) selector, category picker, duration options, multi-photo drag-and-drop file uploader (`POST /api/uploads`), and Seller Info Sheet Ref # input.
 - **Seller Consignment Desk**: Read-only tracking of consigned lots + payout statements.
 - **RBAC Visual Locks**: 🔒 Admin Authorization Required, 🔒 Conflict of Interest, 🔒 Account Moderation Lock.
 - **Paginated Auction Grid**: Items per page (3/6/9/12/All), page navigation, item count summary.
@@ -62,7 +66,7 @@ The test suite covers core business logic across 6 test files:
 | User Registration & Promotion | 2 | `UserRegistrationTests.cs` |
 | **Total** | **38 / 38 Passed** | |
 
-**Frontend Vitest Unit Tests**: **14 / 14 Passed** (`src/components/__tests__/`)
+**Frontend Vitest Unit Tests**: **20 / 20 Passed** (`src/components/__tests__/`)
 
 **ESLint**: 0 errors (`npm run lint`)
 

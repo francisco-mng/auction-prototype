@@ -30,7 +30,7 @@ describe('Header Component Navigation', () => {
 
     expect(screen.getByText(/DEALS/i)).toBeDefined();
     expect(screen.getByText('HOME')).toBeDefined();
-    expect(screen.getByText('AUCTION')).toBeDefined();
+    expect(screen.getByText('DASHBOARD')).toBeDefined();
     expect(screen.getByText('CONTACT')).toBeDefined();
   });
 

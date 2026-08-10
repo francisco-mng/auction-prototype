@@ -73,17 +73,17 @@ export default function Header() {
             HOME
           </Link>
 
-          {/* AUCTION Link */}
+          {/* DASHBOARD Link */}
           <Link 
-            href="/" 
+            href="/dashboard" 
             style={{ 
-              fontWeight: '600',
-              color: 'var(--text-secondary)',
+              fontWeight: pathname.startsWith('/dashboard') ? '700' : '600',
+              color: pathname.startsWith('/dashboard') ? 'var(--accent-gold)' : 'var(--text-secondary)',
               letterSpacing: '0.5px',
               fontSize: '0.9rem'
             }}
           >
-            AUCTION
+            DASHBOARD
           </Link>
 
           {/* Role-Specific Navigation */}
@@ -144,10 +144,10 @@ export default function Header() {
           {currentUser && currentUser.role === 'trader' && (
             <>
               <Link 
-                href="/buyer/watchlist" 
+                href="/dashboard?tab=watchlist" 
                 style={{ 
-                  fontWeight: pathname.startsWith('/buyer/watchlist') ? '700' : '600',
-                  color: pathname.startsWith('/buyer/watchlist') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  fontWeight: pathname.includes('tab=watchlist') ? '700' : '600',
+                  color: pathname.includes('tab=watchlist') ? 'var(--accent-gold)' : 'var(--text-secondary)',
                   letterSpacing: '0.5px',
                   fontSize: '0.9rem'
                 }}
@@ -155,10 +155,10 @@ export default function Header() {
                 WATCHLIST {watchlist.length > 0 && `(${watchlist.length})`}
               </Link>
               <Link 
-                href="/buyer/invoices" 
+                href="/dashboard?tab=invoices" 
                 style={{ 
-                  fontWeight: pathname.startsWith('/buyer/invoices') ? '700' : '600',
-                  color: pathname.startsWith('/buyer/invoices') ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  fontWeight: pathname.includes('tab=invoices') ? '700' : '600',
+                  color: pathname.includes('tab=invoices') ? 'var(--accent-gold)' : 'var(--text-secondary)',
                   letterSpacing: '0.5px',
                   fontSize: '0.9rem'
                 }}
