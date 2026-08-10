@@ -5,13 +5,8 @@ import DigitalSignatureCanvas from './DigitalSignatureCanvas';
 import { useAuctions } from '@/context/AuctionContext';
 
 export default function SellerInformationSheetModal({ isOpen, onClose, currentUser, onSubmitted }) {
-  let activeConfig = null;
-  try {
-    const ctx = useAuctions();
-    activeConfig = ctx?.activeConfig;
-  } catch {
-    activeConfig = null;
-  }
+  const ctx = useAuctions();
+  const activeConfig = ctx?.activeConfig;
   const sellerCommRate = activeConfig?.sellerCommissionRate ? (activeConfig.sellerCommissionRate * 100).toFixed(0) : '15';
   const [bankName, setBankName] = useState(currentUser?.bankName || '');
   const [accountHolder, setAccountHolder] = useState(currentUser?.accountHolder || currentUser?.name || '');

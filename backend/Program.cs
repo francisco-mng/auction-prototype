@@ -126,7 +126,16 @@ api.MapGet("/auctions", async (AuctionDbContext db) =>
             name = u.Name,
             email = u.Email,
             role = u.Role,
-            idNumber = u.IdNumber
+            idNumber = u.IdNumber,
+            isBuyer = u.IsBuyer,
+            isSeller = u.IsSeller,
+            accountStatus = u.AccountStatus,
+            bankName = u.BankName,
+            accountHolder = u.AccountHolder,
+            accountNumber = u.AccountNumber,
+            cellPhoneNumber = u.CellPhoneNumber,
+            sellerAgreementSigned = u.SellerAgreementSigned,
+            masterAgreementRef = u.MasterAgreementRef
         }).ToList(),
         activeConfig = activeRates != null ? new
         {

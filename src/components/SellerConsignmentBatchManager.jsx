@@ -11,6 +11,7 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
   const [successMsg, setSuccessMsg] = useState(null);
   const [createdRefCode, setCreatedRefCode] = useState(null);
   const [selectedBatchForPdf, setSelectedBatchForPdf] = useState(null);
+  const [showInstructions, setShowInstructions] = useState(true);
 
   // Form state
   const [items, setItems] = useState([
@@ -109,43 +110,57 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* Step-by-Step Instructions & Workflow Guidance */}
       <div className="glass-panel" style={{ padding: '1.75rem', borderColor: 'var(--accent-gold)' }}>
-        <h2 style={{ fontSize: '1.35rem', color: 'var(--accent-gold)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          📦 Consignment Delivery & Fast Warehouse Intake
-        </h2>
-        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1.25rem' }}>
-          Pre-registering your consignment items online generates a short <strong>Reference Code</strong> (e.g. <code>D4A-2026-0001</code>). When you arrive at our warehouse, simply give this code to the admin for <strong>instant, error-free lot publishing</strong> without re-keying item details.
-        </p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-          <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 1</div>
-            <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Sign Master Agreement</h4>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Sign T&Cs and configure payout banking once. Valid for all future deliveries.
-            </p>
-            {!isAgreementSigned && (
-              <button onClick={onOpenSellerSheet} className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem', fontSize: '0.75rem', width: '100%' }}>
-                📝 Sign Agreement Now
-              </button>
-            )}
-          </div>
-
-          <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 2</div>
-            <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Declare Batch & Get Code</h4>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Add item details below to get your unique reference code (e.g. <code>D4A-2026-0001</code>).
-            </p>
-          </div>
-
-          <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 3</div>
-            <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Drop-Off at Warehouse</h4>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Bring goods to 14 Auction Way and mention your Ref Code to the intake desk.
-            </p>
-          </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+          <h2 style={{ fontSize: '1.35rem', color: 'var(--accent-gold)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            📦 Consignment Delivery & Fast Warehouse Intake
+          </h2>
+          <button
+            onClick={() => setShowInstructions(!showInstructions)}
+            className="btn btn-secondary btn-sm"
+            style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}
+          >
+            {showInstructions ? 'Hide Instructions' : 'Show Instructions'}
+          </button>
         </div>
+
+        {showInstructions && (
+          <>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1.25rem' }}>
+              Pre-registering your consignment items online generates a short <strong>Reference Code</strong> (e.g. <code>D4A-2026-0001</code>). When you arrive at our warehouse, simply give this code to the admin for <strong>instant, error-free lot publishing</strong> without re-keying item details.
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 1</div>
+                <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Sign Master Agreement</h4>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  Sign T&Cs and configure payout banking once. Valid for all future deliveries.
+                </p>
+                {!isAgreementSigned && (
+                  <button onClick={onOpenSellerSheet} className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem', fontSize: '0.75rem', width: '100%' }}>
+                    📝 Sign Agreement Now
+                  </button>
+                )}
+              </div>
+
+              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 2</div>
+                <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Declare Batch & Get Code</h4>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  Add item details below to get your unique reference code (e.g. <code>D4A-2026-0001</code>).
+                </p>
+              </div>
+
+              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: '800', textTransform: 'uppercase' }}>Step 3</div>
+                <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.95rem' }}>Drop-Off at Warehouse</h4>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  Bring goods to 14 Auction Way and mention your Ref Code to the intake desk.
+                </p>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Unsigned Agreement Alert Warning */}
@@ -163,139 +178,172 @@ export default function SellerConsignmentBatchManager({ currentUser, onOpenSelle
         </div>
       )}
 
-      {/* Batch Creation Form */}
+      {/* Batch Creation Form OR Success View */}
       {isAgreementSigned && (
         <div className="glass-panel" style={{ padding: '1.75rem' }}>
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            ➕ Create New Consignment Drop-Off Batch
-          </h3>
+          {createdRefCode ? (
+            // DEDICATED SUCCESS VIEW
+            <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🎉</div>
+              <h3 style={{ fontSize: '1.5rem', color: 'var(--accent-green)', margin: '0 0 1rem 0' }}>
+                Batch Pre-Registered Successfully!
+              </h3>
 
-          {error && (
-            <div className="badge badge-closed" style={{ width: '100%', padding: '0.75rem', marginBottom: '1rem', justifyContent: 'center' }}>
-              {error}
-            </div>
-          )}
-
-          {successMsg && (
-            <div style={{ padding: '1.25rem', background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '1.5rem' }}>🎉</span>
-                <div>
-                  <h4 style={{ margin: 0, color: 'var(--accent-green)', fontSize: '1.1rem' }}>Batch Created Successfully!</h4>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Your Reference Code:</span>
-                  <strong style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginLeft: '0.5rem', fontFamily: 'monospace' }}>{createdRefCode}</strong>
-                </div>
+              <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1.5rem', display: 'inline-block', marginBottom: '1.5rem' }}>
+                <span style={{ display: 'block', fontSize: '0.9rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: '700', marginBottom: '0.5rem' }}>
+                  Your Reference Code
+                </span>
+                <strong style={{ fontSize: '2.5rem', color: 'var(--accent-gold)', fontFamily: 'monospace', letterSpacing: '2px' }}>
+                  {createdRefCode}
+                </strong>
               </div>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0 0 0.75rem 0' }}>
-                {successMsg}
-              </p>
-              <button
-                onClick={() => {
-                  const b = batches.find(x => x.refCode === createdRefCode);
-                  if (b) setSelectedBatchForPdf(b);
-                }}
-                className="btn btn-secondary btn-sm"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-              >
-                🖨️ Download / Print Batch Summary PDF
-              </button>
-            </div>
-          )}
 
-          <form onSubmit={handleSubmitBatch} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <label className="form-label">Consignment Item List *</label>
-              {items.map((item, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 2fr 1.5fr auto', gap: '0.75rem', alignItems: 'center', background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Item Description (e.g. Bosch Professional Angle Grinder 2200W)"
-                      value={item.description}
-                      onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
-                      required
-                      className="form-input"
-                      style={{ fontSize: '0.85rem' }}
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="number"
-                      min="1"
-                      placeholder="Qty"
-                      value={item.quantity}
-                      onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
-                      required
-                      className="form-input"
-                      style={{ fontSize: '0.85rem' }}
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Condition / Fault Notes"
-                      value={item.conditionOrFaults}
-                      onChange={(e) => handleItemChange(idx, 'conditionOrFaults', e.target.value)}
-                      className="form-input"
-                      style={{ fontSize: '0.85rem' }}
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="number"
-                      min="0"
-                      step="50"
-                      placeholder="Est. Value (R)"
-                      value={item.estimatedValue}
-                      onChange={(e) => handleItemChange(idx, 'estimatedValue', e.target.value)}
-                      className="form-input"
-                      style={{ fontSize: '0.85rem' }}
-                    />
-                  </div>
-                  <div>
-                    {items.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveItemRow(idx)}
-                        style={{ background: 'none', border: 'none', color: 'var(--accent-rose)', fontWeight: 'bold', fontSize: '1rem', cursor: 'pointer' }}
-                        title="Remove row"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
+              <div style={{ maxWidth: '500px', margin: '0 auto 2rem auto', padding: '1rem', background: 'rgba(217, 119, 6, 0.08)', borderRadius: 'var(--radius-md)', border: '1px dashed var(--accent-gold)' }}>
+                <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--accent-gold)', fontSize: '1.1rem' }}>📌 Next Steps</h4>
+                <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                  Bring your physical items to <strong>14 Auction Way, Linbro Business Park</strong>. Give this Reference Code to the warehouse intake admin for instant processing!
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+                <button
+                  onClick={() => {
+                    const b = batches.find(x => x.refCode === createdRefCode);
+                    if (b) setSelectedBatchForPdf(b);
+                  }}
+                  className="btn btn-primary"
+                  style={{ fontSize: '1rem', padding: '0.75rem 1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                >
+                  🖨️ Download / Print Batch Summary PDF
+                </button>
+                <button
+                  onClick={() => {
+                    setCreatedRefCode(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="btn btn-secondary"
+                  style={{ fontSize: '1rem', padding: '0.75rem 1.5rem' }}
+                >
+                  ➕ Create Another Batch
+                </button>
+              </div>
+            </div>
+          ) : (
+            // ITEM ENTRY FORM
+            <>
+              <h3 style={{ fontSize: '1.25rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                ➕ Create New Consignment Drop-Off Batch
+              </h3>
+
+              {error && (
+                <div className="badge badge-closed" style={{ width: '100%', padding: '0.75rem', marginBottom: '1rem', justifyContent: 'center' }}>
+                  {error}
                 </div>
-              ))}
+              )}
 
-              <button
-                type="button"
-                onClick={handleAddItemRow}
-                className="btn btn-secondary btn-sm"
-                style={{ alignSelf: 'flex-start', marginTop: '0.25rem', fontSize: '0.8rem' }}
-              >
-                + Add Another Item
-              </button>
-            </div>
+              <form onSubmit={handleSubmitBatch} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  <label className="form-label">Consignment Item List *</label>
+                  {items.map((item, idx) => (
+                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 2fr 1.5fr auto', gap: '0.75rem', alignItems: 'center', background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                      <div>
+                        <input
+                          type="text"
+                          placeholder="Item Description (e.g. Bosch Professional Angle Grinder 2200W)"
+                          value={item.description}
+                          onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
+                          required
+                          disabled={creating}
+                          className="form-input"
+                          style={{ fontSize: '0.85rem' }}
+                        />
+                      </div>
+                      <div>
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="Qty"
+                          value={item.quantity}
+                          onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
+                          required
+                          disabled={creating}
+                          className="form-input"
+                          style={{ fontSize: '0.85rem' }}
+                        />
+                      </div>
+                      <div>
+                        <input
+                          type="text"
+                          placeholder="Condition / Fault Notes"
+                          value={item.conditionOrFaults}
+                          onChange={(e) => handleItemChange(idx, 'conditionOrFaults', e.target.value)}
+                          disabled={creating}
+                          className="form-input"
+                          style={{ fontSize: '0.85rem' }}
+                        />
+                      </div>
+                      <div>
+                        <input
+                          type="number"
+                          min="0"
+                          step="50"
+                          placeholder="Est. Value (R)"
+                          value={item.estimatedValue}
+                          onChange={(e) => handleItemChange(idx, 'estimatedValue', e.target.value)}
+                          disabled={creating}
+                          className="form-input"
+                          style={{ fontSize: '0.85rem' }}
+                        />
+                      </div>
+                      <div>
+                        {items.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveItemRow(idx)}
+                            disabled={creating}
+                            style={{ background: 'none', border: 'none', color: 'var(--accent-rose)', fontWeight: 'bold', fontSize: '1rem', cursor: creating ? 'not-allowed' : 'pointer', opacity: creating ? 0.5 : 1 }}
+                            title="Remove row"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
 
-            <div>
-              <label className="form-label" htmlFor="batch-notes">Drop-Off Notes / Vehicle Registration (Optional)</label>
-              <textarea
-                id="batch-notes"
-                rows="2"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Arriving Wednesday 10am with Toyota Hilux Bakkie..."
-                className="form-input"
-                style={{ fontSize: '0.85rem' }}
-              />
-            </div>
+                  <button
+                    type="button"
+                    onClick={handleAddItemRow}
+                    disabled={creating}
+                    className="btn btn-secondary btn-sm"
+                    style={{ alignSelf: 'flex-start', marginTop: '0.25rem', fontSize: '0.8rem' }}
+                  >
+                    + Add Another Item
+                  </button>
+                </div>
 
-            <div style={{ textAlign: 'right' }}>
-              <button type="submit" disabled={creating} className="btn btn-primary" style={{ padding: '0.75rem 1.75rem' }}>
-                {creating ? 'Generating Batch Ref Code...' : '✨ Submit Batch & Generate Ref Code'}
-              </button>
-            </div>
-          </form>
+                <div>
+                  <label className="form-label" htmlFor="batch-notes">Drop-Off Notes / Vehicle Registration (Optional)</label>
+                  <textarea
+                    id="batch-notes"
+                    rows="2"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    disabled={creating}
+                    placeholder="e.g. Arriving Wednesday 10am with Toyota Hilux Bakkie..."
+                    className="form-input"
+                    style={{ fontSize: '0.85rem' }}
+                  />
+                </div>
+
+                <div style={{ textAlign: 'right' }}>
+                  <button type="submit" disabled={creating} className="btn btn-primary" style={{ padding: '0.75rem 1.75rem' }}>
+                    {creating ? '⏳ Generating Batch Ref Code...' : '✨ Submit Batch & Generate Ref Code'}
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
         </div>
       )}
 
