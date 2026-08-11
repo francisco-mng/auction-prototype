@@ -48,7 +48,7 @@ A premium, full-stack real-time liquidation and commercial auction platform buil
 
 1. Clone the repository and navigate to the project directory:
    ```bash
-   git clone <repository-url>
+   git clone [<repository-url>](https://github.com/francisco-mng/auction-prototype)
    cd "auction prototype"
    ```
 
