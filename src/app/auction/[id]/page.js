@@ -4,6 +4,10 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuctions } from '@/context/AuctionContext';
 import CountdownTimer from '@/components/CountdownTimer';
+import TwoStageInlineBidButton from '@/components/TwoStageInlineBidButton';
+import MultiPhotoGallery from '@/components/MultiPhotoGallery';
+import { usePlaceBidMutation, useSetupAutoBidMutation } from '@/hooks/use-auction-queries';
+
 // Local helper to avoid importing backend 'fs' module in client-side code
 function getMinIncrement(currentBid) {
   if (currentBid < 500) return 50;
@@ -16,7 +20,13 @@ export default function AuctionDetail({ params }) {
   const unwrappedParams = React.use(params);
   const { id } = unwrappedParams;
   
-  const { listings, currentUser, placeBid, placeAutoBid, toggleWatchlist, watchlist } = useAuctions();
+  const { listings, currentUser, toggleWatchlist, watchlist, activeConfig } = useAuctions();
+  const buyerRate = activeConfig?.buyerPremiumRate ?? 0.10;
+  const vatRate = activeConfig?.vatRate ?? 0.15;
+  const effectivePct = ((buyerRate + (buyerRate * vatRate)) * 100).toFixed(1);
+  
+  const placeBidMutation = usePlaceBidMutation(id, currentUser?.id);
+  const setupAutoBidMutation = useSetupAutoBidMutation(id, currentUser?.id);
   
   const [bidAmount, setBidAmount] = useState('');
   const [autoBidAmount, setAutoBidAmount] = useState('');
@@ -30,8 +40,8 @@ export default function AuctionDetail({ params }) {
   // Get pricing calculations
   const calculateFees = (val) => {
     const num = parseFloat(val) || 0;
-    const commission = num * 0.10;
-    const vat = commission * 0.15;
+    const commission = num * buyerRate;
+    const vat = commission * vatRate;
     const total = num + commission + vat;
     return {
       commission: commission.toFixed(2),
@@ -48,6 +58,7 @@ export default function AuctionDetail({ params }) {
   // Flash card on bid updates
   useEffect(() => {
     if (lot?.currentBid) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFlashUpdate(true);
       const timer = setTimeout(() => setFlashUpdate(false), 1500);
       return () => clearTimeout(timer);
@@ -57,6 +68,7 @@ export default function AuctionDetail({ params }) {
   // Set default bid amount on load or price update
   useEffect(() => {
     if (minRequiredBid) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBidAmount(minRequiredBid.toString());
       setAutoBidAmount((minRequiredBid + minInc).toString());
     }
@@ -87,7 +99,7 @@ export default function AuctionDetail({ params }) {
         throw new Error(`Minimum bid required is R${minRequiredBid.toLocaleString()}`);
       }
       
-      const result = await placeBid(lot.id, amount);
+      const result = await placeBidMutation.mutateAsync({ amount, expectedVersion: lot.version });
       
       if (result.wasOutbidByAuto) {
         setMsgType('info');
@@ -116,7 +128,7 @@ export default function AuctionDetail({ params }) {
         throw new Error(`Minimum auto-bid limit is R${minRequiredAutoBid.toLocaleString()}`);
       }
 
-      const result = await placeAutoBid(lot.id, amount);
+      const result = await setupAutoBidMutation.mutateAsync({ maxAmount: amount });
       
       if (result.wasOutbidByAuto) {
         setMsgType('info');
@@ -140,7 +152,7 @@ export default function AuctionDetail({ params }) {
   const autoBidFees = calculateFees(autoBidAmount);
 
   return (
-    <div className="container" style={{ marginTop: '1.5rem' }}>
+    <div className="container lot-detail" style={{ marginTop: '1.5rem' }}>
       {/* Back Button and Path */}
       <div style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.9rem' }}>
         <Link href="/" style={{ color: 'var(--text-secondary)' }}>Home</Link>
@@ -155,21 +167,13 @@ export default function AuctionDetail({ params }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {/* Card Block */}
           <div className="glass-panel" style={{ overflow: 'hidden' }}>
-            {/* Visual Container */}
-            <div 
-              style={{ 
-                height: '320px', 
-                background: lot.category === 'Tools & Machinery' ? 'linear-gradient(135deg, #b45309, #78350f)' :
-                            lot.category === 'Gadgets & Electronics' ? 'linear-gradient(135deg, #6d28d9, #4c1d95)' :
-                            'linear-gradient(135deg, #047857, #064e3b)', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                fontSize: '6rem'
-              }}
-            >
-              {lot.category === 'Tools & Machinery' ? '⚙️' :
-               lot.category === 'Gadgets & Electronics' ? '💻' : '🛋️'}
+            {/* Visual Container / Multi-Photo Gallery */}
+            <div style={{ padding: '1.5rem 1.5rem 0 1.5rem' }}>
+              <MultiPhotoGallery 
+                images={lot.images || (lot.image ? [lot.image] : [])} 
+                title={lot.title} 
+                category={lot.category} 
+              />
             </div>
 
             {/* Content Area */}
@@ -178,16 +182,19 @@ export default function AuctionDetail({ params }) {
                 <div>
                   <span className="badge badge-active" style={{ marginBottom: '0.5rem' }}>{lot.category}</span>
                   <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>{lot.title}</h1>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Lot Reference: #{lot.id} | Listed by: {lot.sellerId === 'seller_1' ? 'Alice Vance (Seller)' : lot.sellerId}</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                    Lot Reference: #{lot.id} | Listed by: {lot.sellerId === 'seller_1' ? 'Alice Vance (Seller)' : lot.sellerId}
+                    {lot.consignmentFormRef && ` | 📄 Form Ref: #${lot.consignmentFormRef}`}
+                  </span>
                 </div>
 
                 {currentUser && currentUser.role === 'buyer' && (
                   <button 
                     onClick={() => toggleWatchlist(lot.id)}
-                    className="btn btn-secondary"
+                    className={`btn btn-secondary ${isWatched ? 'btn-active-watched' : ''}`}
                     style={{ padding: '0.5rem 1rem' }}
                   >
-                    {isWatched ? '⭐ Watching' : '☆ Watch Lot'}
+                    {isWatched ? '★ Watching' : '☆ Watch Lot'}
                   </button>
                 )}
               </div>
@@ -197,12 +204,12 @@ export default function AuctionDetail({ params }) {
               </p>
 
               {/* Commission warning notice */}
-              <div style={{ background: 'rgba(245, 158, 11, 0.05)', border: '1px solid rgba(245, 158, 11, 0.2)', padding: '1rem 1.25rem', borderRadius: 'var(--radius-md)' }}>
-                <h4 style={{ color: 'var(--accent-gold)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', padding: '1rem 1.25rem', borderRadius: 'var(--radius-md)' }}>
+                <h4 style={{ color: 'var(--text-primary)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   ⚠️ Platform Commissions Notice
                 </h4>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
-                  A **10% Buyer's Commission** plus **15% VAT on the commission** is added to the final bidding price. Total commission = 11.5% of the final bid. Collection or courier services can be arranged upon invoice settlement.
+                  A **{(buyerRate * 100).toFixed(0)}% Buyer&apos;s Commission** plus **{(vatRate * 100).toFixed(0)}% VAT on the commission** is added to the final bidding price. Total effective commission = {effectivePct}% of the final bid. Collection or courier services can be arranged upon invoice settlement.
                 </p>
               </div>
             </div>
@@ -233,8 +240,12 @@ export default function AuctionDetail({ params }) {
                     {/* Sort bids descending */}
                     {[...lot.bids].reverse().map((bid, index) => {
                       const isCurrentUserBid = currentUser && bid.userId === currentUser.id;
+                      const isWinningBid = lot.highBidder === currentUser?.id && bid.amount === lot.currentBid;
+                      const rowBgColor = isCurrentUserBid 
+                        ? (isWinningBid ? 'rgba(16, 185, 129, 0.05)' : 'rgba(244, 63, 94, 0.04)')
+                        : 'transparent';
                       return (
-                        <tr key={index} style={{ backgroundColor: isCurrentUserBid ? 'rgba(245, 158, 11, 0.03)' : 'transparent' }}>
+                        <tr key={index} style={{ backgroundColor: rowBgColor }}>
                           <td style={{ fontWeight: isCurrentUserBid ? '700' : 'normal' }}>
                             {bid.userName} {isCurrentUserBid && '(You)'}
                           </td>
@@ -246,7 +257,7 @@ export default function AuctionDetail({ params }) {
                           </td>
                           <td>
                             {bid.isAutoBid ? (
-                              <span className="badge" style={{ background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-purple)', border: '1px solid rgba(139, 92, 246, 0.2)', fontSize: '0.65rem' }}>Auto</span>
+                              <span className="badge" style={{ background: 'var(--bg-secondary)', color: 'var(--text-muted)', border: '1px solid var(--border-color)', fontSize: '0.65rem' }}>Auto</span>
                             ) : (
                               <span className="badge" style={{ background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', fontSize: '0.65rem' }}>Manual</span>
                             )}
@@ -310,9 +321,9 @@ export default function AuctionDetail({ params }) {
                   marginBottom: '1rem',
                   fontSize: '0.85rem',
                   fontWeight: '500',
-                  background: msgType === 'success' ? 'rgba(16, 185, 129, 0.1)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.1)' : 'rgba(139, 92, 246, 0.1)',
-                  color: msgType === 'success' ? 'var(--accent-green)' : msgType === 'error' ? 'var(--accent-rose)' : 'var(--accent-purple)',
-                  border: `1px solid ${msgType === 'success' ? 'rgba(16, 185, 129, 0.2)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.2)' : 'rgba(139, 92, 246, 0.2)'}`
+                  background: msgType === 'success' ? 'rgba(16, 185, 129, 0.1)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.1)' : 'var(--bg-tertiary)',
+                  color: msgType === 'success' ? 'var(--accent-green)' : msgType === 'error' ? 'var(--accent-rose)' : 'var(--text-primary)',
+                  border: `1px solid ${msgType === 'success' ? 'rgba(16, 185, 129, 0.2)' : msgType === 'error' ? 'rgba(244, 63, 94, 0.2)' : 'var(--border-color)'}`
                 }}
               >
                 {message}
@@ -322,7 +333,7 @@ export default function AuctionDetail({ params }) {
             {/* Interactive Forms */}
             {lot.status === 'active' ? (
               currentUser ? (
-                currentUser.role === 'buyer' ? (
+                (currentUser.role !== 'admin' && !currentUser.isAdmin && currentUser.accountStatus !== 'Banned' && !currentUser.hasLatePayments) ? (
                   <div>
                     {/* STANDARD BID FORM */}
                     <form onSubmit={handleBidSubmit} style={{ marginBottom: '1.5rem' }}>
@@ -352,11 +363,11 @@ export default function AuctionDetail({ params }) {
                           <span>R {(parseFloat(bidAmount) || 0).toLocaleString()}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem', color: 'var(--text-muted)' }}>
-                          <span>Commission (10%):</span>
+                          <span>Commission ({(buyerRate * 100).toFixed(0)}%):</span>
                           <span>R {parseFloat(bidFees.commission).toLocaleString()}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', color: 'var(--text-muted)' }}>
-                          <span>VAT (15% on commission):</span>
+                          <span>VAT ({(vatRate * 100).toFixed(0)}% on commission):</span>
                           <span>R {parseFloat(bidFees.vat).toLocaleString()}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-color)', paddingTop: '0.4rem', fontWeight: '700' }}>
@@ -365,14 +376,16 @@ export default function AuctionDetail({ params }) {
                         </div>
                       </div>
 
-                      <button 
-                        type="submit" 
-                        className="btn btn-primary"
-                        style={{ width: '100%' }}
+                      <TwoStageInlineBidButton
+                        onConfirm={async () => {
+                          const mockEvt = { preventDefault: () => {} };
+                          await handleBidSubmit(mockEvt);
+                        }}
+                        initialText={isHighBidder ? 'You Are Highest Bidder' : 'Submit Direct Bid'}
+                        confirmText="Confirm Bid"
+                        submittingText="Submitting Direct Bid..."
                         disabled={isHighBidder}
-                      >
-                        {isHighBidder ? 'You Are Highest Bidder' : 'Submit Direct Bid'}
-                      </button>
+                      />
                     </form>
 
                     {/* PROXY AUTO BID FORM */}
@@ -420,26 +433,50 @@ export default function AuctionDetail({ params }) {
                           </div>
                         </div>
 
-                        <button 
-                          type="submit" 
-                          className="btn btn-secondary"
-                          style={{ width: '100%', borderColor: 'var(--accent-purple)', color: 'var(--accent-purple)' }}
-                        >
-                          Enable Auto-Bidding
-                        </button>
+                        <TwoStageInlineBidButton
+                          onConfirm={async () => {
+                            const mockEvt = { preventDefault: () => {} };
+                            await handleAutoBidSubmit(mockEvt);
+                          }}
+                          initialText="Enable Auto-Bidding"
+                          confirmText="Confirm Auto-Bid"
+                          submittingText="Setting up Auto-Bid..."
+                          variant="purple"
+                        />
                       </form>
                     </div>
                   </div>
+                 ) : (currentUser.role === 'admin' || currentUser.isAdmin) ? (
+                  <div style={{ textAlign: 'center', padding: '1.25rem', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+                    <p style={{ fontSize: '0.95rem', color: 'var(--text-primary)', margin: 0, fontWeight: 'bold' }}>
+                      🛡️ Bidding Restricted (Admin Account)
+                    </p>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0 0' }}>
+                      Platform Administrators are prohibited from bidding to prevent conflicts of interest and maintain market integrity. Please use a separate personal trader account to participate as a buyer.
+                    </p>
+                  </div>
+                ) : currentUser.accountStatus === 'PendingAdminReinstatement' ? (
+                  <div style={{ textAlign: 'center', padding: '1.25rem', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: 'var(--radius-md)' }}>
+                    <p style={{ fontSize: '0.95rem', color: 'var(--accent-gold)', margin: 0, fontWeight: 'bold' }}>
+                      ⏳ Debt Settled — Pending Admin Reinstatement
+                    </p>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0 0' }}>
+                      Thank you for settling your outstanding invoice. Your account is currently under manual admin review for reinstatement. Bidding will be re-enabled once approved.
+                    </p>
+                  </div>
                 ) : (
-                  <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                      You are logged in as a <strong>{currentUser.role.toUpperCase()}</strong>. Switch to a Buyer role in the header selector to place bids.
+                  <div style={{ textAlign: 'center', padding: '1.25rem', background: 'rgba(244, 63, 94, 0.1)', border: '1px solid rgba(244, 63, 94, 0.3)', borderRadius: 'var(--radius-md)' }}>
+                    <p style={{ fontSize: '0.95rem', color: 'var(--accent-rose)', margin: 0, fontWeight: 'bold' }}>
+                      🚫 Account Permanently Banned
+                    </p>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0 0' }}>
+                      Bidding and auto-bidding are disabled due to overdue unpaid buyer invoices. Please settle your invoice in the Control Dashboard.
                     </p>
                   </div>
                 )
               ) : (
                 <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                  <p>Please select a buyer role in the top header selector to bid.</p>
+                  <p>Please select an active account in the top header selector to bid.</p>
                 </div>
               )
             ) : (

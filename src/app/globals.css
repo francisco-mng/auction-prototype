@@ -1,49 +1,109 @@
-/* Custom Premium Design System for Real-Time Auction Platform */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  /* Color Palette (Obsidian Dark Theme by Default) */
-  --bg-primary: #09090b;
-  --bg-secondary: #18181b;
-  --bg-tertiary: #27272a;
-  --bg-card: rgba(24, 24, 27, 0.75);
+  /* Color Palette (Deep Dark Grayscale with Red/Green Validation) */
+  --bg-primary: #121212;        /* Dark obsidian primary background */
+  --bg-secondary: #1A1A1A;      /* Medium-dark section background */
+  --bg-tertiary: #2B2B2B;       /* Pepper gray highlight block */
+  --bg-card: rgba(255, 255, 255, 0.03);
+  --header-height: 70px;
+  --bg-header: rgba(18, 18, 18, 0.85);
   
-  --border-color: #3f3f46;
-  --border-glow: rgba(245, 158, 11, 0.15);
+  --border-color: #2D2D2D;
+  --border-glow: rgba(255, 255, 255, 0.04);
   
-  --text-primary: #ffffff;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-primary: #FFFFFF;      /* Salt white */
+  --text-secondary: #D4D4D4;    /* Light gray secondary text */
+  --text-muted: #B3B3B3;        /* Medium gray muted text */
   
-  --accent-gold: #f59e0b;
-  --accent-gold-hover: #d97706;
-  --accent-gold-glow: rgba(245, 158, 11, 0.3);
+  --accent-gold: #FFFFFF;       /* High contrast white highlight */
+  --accent-gold-hover: #D4D4D4;
+  --accent-gold-glow: rgba(255, 255, 255, 0.1);
+  --btn-primary-bg: #2B2B2B;    /* Dark charcoal for dark mode primary button */
+  --btn-primary-text: #FFFFFF;  /* White text on dark button */
+  --btn-primary-hover-bg: #FFFFFF;  /* Light background on dark theme hover */
+  --btn-primary-hover-text: #000000;/* Black text on dark theme hover */
   
-  --accent-green: #10b981;
+  --accent-green: #10b981;      /* Emerald Green for success & win states */
   --accent-green-hover: #059669;
-  --accent-green-glow: rgba(16, 185, 129, 0.2);
+  --accent-green-glow: rgba(16, 185, 129, 0.15);
   
-  --accent-purple: #8b5cf6;
-  --accent-purple-hover: #7c3aed;
+  --accent-purple: #a78bfa;     /* Premium lavender for proxy auto-bidding */
+  --accent-purple-hover: #c4b5fd;
   
-  --accent-rose: #f43f5e;
+  --accent-rose: #f43f5e;       /* Rose Red for warnings & outbid alerts */
   --accent-rose-hover: #e11d48;
-  --accent-rose-glow: rgba(244, 63, 94, 0.2);
+  --accent-rose-glow: rgba(244, 63, 94, 0.15);
 
-  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), monospace;
+  --accent-amber: #f59e0b;      /* Warm amber for seller agreement & alerts */
+  --accent-amber-hover: #d97706;
+  --accent-amber-text: #cfe2f3;   /* Soft ice blue text for high legibility on dark theme amber */
+  --accent-amber-glow: rgba(245, 158, 11, 0.25);
+
+  --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-mono: monospace;
   
-  --transition-fast: 0.15s ease;
-  --transition-normal: 0.25s ease;
+  --transition-fast: 0.08s ease-out;
+  --transition-normal: 0.15s ease-out;
+  --transition-bounce: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15);
-  --shadow-glow: 0 0 15px rgba(245, 158, 11, 0.15);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 15px rgba(255, 255, 255, 0.04);
   
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-full: 9999px;
+  
+  --hero-title-gradient: linear-gradient(to right, #FFFFFF, #D4D4D4);
+}
+
+[data-theme="light"] {
+  --bg-primary: #FFFFFF;        /* Light background */
+  --bg-secondary: #F5F5F5;
+  --bg-tertiary: #EBEBEB;
+  --bg-card: rgba(43, 43, 43, 0.03);
+  --bg-header: rgba(255, 255, 255, 0.85);
+  
+  --border-color: #D4D4D4;
+  --border-glow: rgba(43, 43, 43, 0.04);
+  
+  --text-primary: #2B2B2B;      /* Dark text */
+  --text-secondary: #404040;
+  --text-muted: #B3B3B3;
+  
+  --accent-gold: #2B2B2B;       /* Snappy dark highlight */
+  --accent-gold-hover: #404040;
+  --accent-gold-glow: rgba(43, 43, 43, 0.1);
+  --btn-primary-bg: #FFFFFF;    /* White for light mode primary button */
+  --btn-primary-text: #2B2B2B;  /* Dark text on white button */
+  --btn-primary-hover-bg: #2B2B2B;  /* Dark background on light theme hover */
+  --btn-primary-hover-text: #ffffff;/* White text on light theme hover */
+  
+  --accent-green: #0f9f6e;      /* Green validation */
+  --accent-green-hover: #0b7a53;
+  --accent-green-glow: rgba(15, 159, 110, 0.15);
+  
+  --accent-purple: #6d28d9;     /* Deep premium purple for light theme contrast */
+  --accent-purple-hover: #4c1d95;
+  
+  --accent-rose: #e02424;       /* Red validation */
+  --accent-rose-hover: #c81e1e;
+  --accent-rose-glow: rgba(224, 36, 36, 0.15);
+
+  --accent-amber: #d97706;
+  --accent-amber-hover: #b45309;
+  --accent-amber-text: #ffffff;
+  --accent-amber-glow: rgba(217, 119, 6, 0.2);
+  
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
+  --shadow-glow: 0 0 15px rgba(43, 43, 43, 0.04);
+  
+  --hero-title-gradient: linear-gradient(to right, #2B2B2B, #B3B3B3);
 }
 
 /* Light Theme Overrides (if prefers-color-scheme is explicitly set, but we enforce premium dark aesthetics by default) */
@@ -63,6 +123,7 @@ html, body {
   min-height: 100vh;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.4s ease, color 0.3s ease;
 }
 
 /* Custom Scrollbar */
@@ -144,12 +205,11 @@ a:hover {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
-  transition: transform var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal);
+  transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
 }
 
 .glass-panel:hover {
-  border-color: var(--accent-gold);
-  box-shadow: var(--shadow-glow);
+  border-color: var(--text-muted);
 }
 
 /* Buttons */
@@ -165,19 +225,32 @@ a:hover {
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
   white-space: nowrap;
 }
 
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
 .btn-primary {
-  background: var(--accent-gold);
-  color: #000000;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border: 1px solid var(--border-color);
 }
 
 .btn-primary:hover {
-  background: var(--accent-gold-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+  background: var(--btn-primary-hover-bg, var(--accent-gold-hover));
+  color: var(--btn-primary-hover-text);
+  box-shadow: 0 6px 15px var(--accent-gold-glow);
+}
+
+.btn-primary:active {
+  box-shadow: 0 2px 4px var(--accent-gold-glow);
 }
 
 .btn-secondary {
@@ -187,24 +260,96 @@ a:hover {
 }
 
 .btn-secondary:hover {
-  background: var(--border-color);
-  border-color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.btn-purple {
+  background: var(--bg-tertiary);
+  color: var(--accent-purple);
+  border: 1px solid var(--accent-purple);
+}
+
+.btn-purple:hover {
+  background: var(--bg-secondary);
+  border-color: var(--accent-purple-hover);
+  color: var(--accent-purple-hover);
 }
 
 .btn-danger {
   background: var(--accent-rose);
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .btn-danger:hover {
   background: var(--accent-rose-hover);
-  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.4);
+  box-shadow: 0 6px 15px var(--accent-rose-glow);
+}
+
+.btn-danger:active {
+  box-shadow: 0 2px 4px var(--accent-rose-glow);
+}
+
+.btn-amber {
+  background: var(--accent-amber);
+  color: var(--accent-amber-text) !important;
+  border: 1px solid var(--accent-amber-hover);
+  font-weight: 700;
+}
+
+.btn-amber:hover {
+  background: var(--accent-amber-hover);
+  color: #ffffff !important;
+  box-shadow: 0 6px 15px var(--accent-amber-glow);
+}
+
+.btn-amber:active {
+  box-shadow: 0 2px 4px var(--accent-amber-glow);
+}
+
+.btn-active-watched {
+  border-color: var(--accent-gold) !important;
+  color: var(--accent-gold) !important;
+  background: var(--accent-gold-glow) !important;
 }
 
 .btn-sm {
   padding: 0.5rem 1rem;
   font-size: 0.85rem;
   border-radius: var(--radius-sm);
+}
+
+/* Animated White Text Hover State for Lot Cards and Item Details */
+.lot-card .btn,
+.lot-detail .btn {
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+/* White Theme Background Hover State Fix */
+[data-theme="light"] .lot-card .btn:hover,
+[data-theme="light"] .lot-card .btn-primary:hover,
+[data-theme="light"] .lot-card .btn-secondary:hover,
+[data-theme="light"] .lot-detail .btn:hover,
+[data-theme="light"] .lot-detail .btn-primary:hover,
+[data-theme="light"] .lot-detail .btn-secondary:hover {
+  color: #FFFFFF !important;
+  background-color: #2B2B2B;
+  border-color: #1A1A1A;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Dark Theme Background Hover State Fix */
+.lot-card .btn:hover,
+.lot-card .btn-primary:hover,
+.lot-card .btn-secondary:hover,
+.lot-detail .btn:hover,
+.lot-detail .btn-primary:hover,
+.lot-detail .btn-secondary:hover {
+  color: #FFFFFF !important;
+  background-color: #3A3A3A;
+  border-color: #555555;
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
 }
 
 /* Inputs & Forms */
@@ -229,13 +374,14 @@ a:hover {
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.95rem;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-bounce), transform var(--transition-bounce), background-color var(--transition-fast);
 }
 
 .form-input:focus {
   outline: none;
   border-color: var(--accent-gold);
-  box-shadow: 0 0 0 2px var(--accent-gold-glow);
+  box-shadow: 0 0 0 4px var(--accent-gold-glow);
+  transform: scale(1.01);
 }
 
 /* Badges & Tags */
@@ -251,9 +397,9 @@ a:hover {
 }
 
 .badge-active {
-  background: rgba(245, 158, 11, 0.15);
-  color: var(--accent-gold);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: var(--accent-gold-glow);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
 
 .badge-live {
@@ -278,12 +424,13 @@ a:hover {
 /* Header & Nav */
 .site-header {
   border-bottom: 1px solid var(--border-color);
-  background: rgba(9, 9, 11, 0.85);
+  background: var(--bg-header);
   backdrop-filter: blur(12px);
   position: sticky;
   top: 0;
   z-index: 100;
   padding: 1rem 0;
+  transition: background-color var(--transition-normal), border-bottom-color var(--transition-normal);
 }
 
 .site-logo {
@@ -316,45 +463,70 @@ a:hover {
   font-weight: 600;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), border-bottom-color var(--transition-bounce), transform var(--transition-bounce);
 }
 
 .tab-btn:hover {
   color: var(--text-primary);
+  transform: translateY(-1px);
 }
 
 .tab-btn.active {
   color: var(--accent-gold);
   border-bottom-color: var(--accent-gold);
+  transform: scale(1.05);
 }
 
 /* Animations */
 @keyframes pulse-red {
   0% {
-    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(244, 63, 94, 0);
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
   }
 }
 
 @keyframes flash-gold {
   0% {
-    background-color: rgba(245, 158, 11, 0.3);
+    background-color: var(--accent-gold-glow);
   }
   100% {
     background-color: transparent;
   }
 }
 
-.flash-update {
-  animation: flash-gold 1.5s ease-out;
+@keyframes bounce-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+  100% { transform: scale(1); }
 }
 
-/* Table Style */
+.flash-update {
+  animation: bounce-pulse 0.3s cubic-bezier(0.34, 1.15, 0.64, 1), flash-gold 1.5s ease-out;
+}
+
+/* Emoji Baseline Alignment Utility */
+.emoji-icon, .icon-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  vertical-align: -0.1em;
+  margin-right: 0.35em;
+  font-style: normal;
+}
+
+/* Table Style & Price Overflow Engine */
+.custom-table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .custom-table {
   width: 100%;
   border-collapse: collapse;
@@ -362,20 +534,29 @@ a:hover {
 }
 
 .custom-table th, .custom-table td {
-  padding: 1rem;
+  padding: 0.875rem 1rem;
   text-align: left;
+  vertical-align: middle;
   border-bottom: 1px solid var(--border-color);
 }
 
 .custom-table th {
   font-weight: 600;
   color: var(--text-secondary);
-  background-color: rgba(24, 24, 27, 0.5);
+  background-color: var(--bg-tertiary);
   font-size: 0.875rem;
+  white-space: nowrap;
 }
 
 .custom-table tr:hover td {
-  background-color: rgba(39, 39, 42, 0.2);
+  background-color: var(--bg-tertiary);
+}
+
+.price-cell, .col-price {
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* Layout Containers */
@@ -402,7 +583,7 @@ a:hover {
 /* Hero Section */
 .hero {
   padding: 4rem 0;
-  background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.05), transparent 60%);
+  background: radial-gradient(circle at top right, var(--border-glow), transparent 60%);
   border-bottom: 1px solid var(--border-color);
   margin-bottom: 3rem;
 }
@@ -410,7 +591,7 @@ a:hover {
 .hero-title {
   font-size: 3rem;
   margin-bottom: 1rem;
-  background: linear-gradient(to right, #ffffff, #d4d4d8);
+  background: var(--hero-title-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -433,5 +614,144 @@ a:hover {
     flex-direction: column;
     align-items: stretch;
     gap: 1rem;
+  }
+}
+
+/* Custom Interactive Micro-Animations Utilities */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-bounce), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-bounce);
+}
+
+.theme-toggle-btn:hover {
+  transform: scale(1.15) rotate(20deg);
+  border-color: var(--accent-gold);
+  background: var(--bg-tertiary);
+  box-shadow: var(--shadow-md), var(--shadow-glow);
+}
+
+.theme-toggle-btn:active {
+  transform: scale(0.85) rotate(-20deg);
+}
+
+.watchlist-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  transition: transform var(--transition-bounce), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  backdrop-filter: blur(8px);
+  color: var(--text-secondary);
+}
+
+.watchlist-btn:hover {
+  transform: scale(1.15) rotate(15deg);
+  border-color: var(--accent-gold);
+  background: var(--bg-tertiary);
+  color: var(--accent-gold);
+}
+
+.watchlist-btn:active {
+  transform: scale(0.85) rotate(-15deg);
+}
+
+.watchlist-btn.active {
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+  background: var(--bg-secondary);
+  animation: star-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes star-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.4) rotate(25deg); }
+  100% { transform: scale(1); }
+}
+
+/* Print Isolation Engine for Invoices */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 15mm;
+  }
+
+  body.printing-invoice {
+    background: #ffffff !important;
+    color: #111827 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+  }
+
+  /* Hide outer app shell when printing invoice */
+  body.printing-invoice > *:not(#invoice-print-portal),
+  body.printing-invoice nav,
+  body.printing-invoice header,
+  body.printing-invoice footer,
+  body.printing-invoice main,
+  .no-print,
+  .action-row-controls {
+    display: none !important;
+  }
+
+  .modal-overlay {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .modal-content {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .printable-area {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    padding: 24px !important;
+    page-break-inside: avoid !important;
+  }
+
+  .printable-area *,
+  .printable-area p,
+  .printable-area span,
+  .printable-area h1,
+  .printable-area h2,
+  .printable-area h3,
+  .printable-area h4,
+  .printable-area td,
+  .printable-area th,
+  .printable-area strong {
+    color: #111827 !important;
   }
 }

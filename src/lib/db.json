@@ -2,29 +2,55 @@
   "users": [
     {
       "id": "buyer_1",
-      "name": "John Doe (Buyer)",
+      "name": "John Doe",
       "email": "john@deals.co.za",
-      "role": "buyer",
-      "idNumber": "9001015012083"
+      "role": "trader",
+      "idNumber": "9001015012083",
+      "isBuyer": true,
+      "isSeller": true,
+      "accountStatus": "Approved"
     },
     {
       "id": "buyer_2",
-      "name": "Jane Smith (Buyer)",
+      "name": "Jane Smith",
       "email": "jane@deals.co.za",
-      "role": "buyer",
-      "idNumber": "9210155099081"
+      "role": "trader",
+      "idNumber": "9210155099081",
+      "isBuyer": true,
+      "isSeller": true,
+      "accountStatus": "Approved"
     },
     {
       "id": "seller_1",
-      "name": "Alice Vance (Seller)",
+      "name": "Alice Vance",
       "email": "alice@shop.co.za",
-      "role": "seller"
+      "role": "trader",
+      "idNumber": "8805205033087",
+      "isBuyer": true,
+      "isSeller": true,
+      "accountStatus": "Approved"
+    },
+    {
+      "id": "user_banned",
+      "name": "Bob Miller (Banned User)",
+      "email": "bob@banned.co.za",
+      "role": "trader",
+      "idNumber": "8503125011082",
+      "isBuyer": true,
+      "isSeller": false,
+      "accountStatus": "Banned",
+      "hasLatePayments": true,
+      "deactivationReason": "Permanent Ban: Unpaid buyer invoice INV-9901 overdue by 14 days."
     },
     {
       "id": "admin",
-      "name": "Platform Admin",
-      "email": "admin@deals4africa.co.za",
-      "role": "admin"
+      "name": "Platform Administrator",
+      "email": "admin@auctionsystem.co.za",
+      "role": "admin",
+      "isBuyer": false,
+      "isSeller": true,
+      "isAdmin": true,
+      "accountStatus": "Approved"
     }
   ],
   "listings": [
@@ -34,7 +60,6 @@
       "description": "Heavy-duty petrol generator, key start, low noise levels. Ideal for load shedding backups. Brand new in box with 1-year warranty.",
       "category": "Tools & Machinery",
       "image": "generator.jpg",
-      "reservePrice": 8500,
       "startingBid": 1500,
       "currentBid": 2800,
       "highBidder": "buyer_2",
@@ -68,10 +93,10 @@
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-06-07T22:51:48.474Z",
-      "endTime": "2026-06-07T23:06:48.474Z",
+      "startTime": "2026-07-31T15:00:00.000Z",
+      "endTime": "2026-08-02T15:00:00.000Z",
       "sellerId": "seller_1",
-      "status": "closed",
+      "status": "active",
       "autoBids": []
     },
     {
@@ -80,50 +105,15 @@
       "description": "Chrome vanadium steel toolset in heavy-duty rolling chest. Includes socket sets, spanners, screwdrivers, and pliers. Lifetime warranty on hand tools.",
       "category": "Tools & Machinery",
       "image": "toolchest.jpg",
-      "reservePrice": 4500,
       "startingBid": 800,
-      "currentBid": 1800,
-      "highBidder": "buyer_1",
-      "bids": [
-        {
-          "userId": "buyer_2",
-          "userName": "Jane Smith (Buyer)",
-          "amount": 900,
-          "timestamp": "2026-06-07T23:12:22.980Z",
-          "isAutoBid": false
-        },
-        {
-          "userId": "buyer_1",
-          "userName": "John Doe (Buyer)",
-          "amount": 1500,
-          "timestamp": "2026-06-07T23:13:05.453Z",
-          "isAutoBid": false
-        },
-        {
-          "userId": "buyer_2",
-          "userName": "Jane Smith (Buyer)",
-          "amount": 1700,
-          "timestamp": "2026-06-07T23:14:40.394Z",
-          "isAutoBid": false
-        },
-        {
-          "userId": "buyer_1",
-          "userName": "John Doe (Buyer)",
-          "amount": 1800,
-          "timestamp": "2026-06-07T23:14:40.494Z",
-          "isAutoBid": true
-        }
-      ],
-      "startTime": "2026-06-07T22:51:48.474Z",
-      "endTime": "2026-06-07T23:51:48.474Z",
+      "currentBid": 0,
+      "highBidder": null,
+      "bids": [],
+      "startTime": "2026-07-31T15:00:00.000Z",
+      "endTime": "2026-08-02T15:00:00.000Z",
       "sellerId": "seller_1",
-      "status": "closed",
-      "autoBids": [
-        {
-          "userId": "buyer_1",
-          "maxAmount": 2500
-        }
-      ]
+      "status": "active",
+      "autoBids": []
     },
     {
       "id": "lot-103",
@@ -131,7 +121,6 @@
       "description": "4K Ultra-HD wireless outdoor cameras, color night vision, active deterrence sirens, smart motion detection, and 2TB local storage hub.",
       "category": "Gadgets & Electronics",
       "image": "security.jpg",
-      "reservePrice": 6200,
       "startingBid": 1000,
       "currentBid": 1200,
       "highBidder": "buyer_1",
@@ -158,10 +147,10 @@
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-06-07T22:51:48.475Z",
-      "endTime": "2026-06-07T22:53:48.475Z",
+      "startTime": "2026-08-02T10:27:06.550Z",
+      "endTime": "2026-08-02T10:29:06.550Z",
       "sellerId": "seller_1",
-      "status": "closed",
+      "status": "active",
       "autoBids": []
     },
     {
@@ -170,7 +159,6 @@
       "description": "Intel Core i7 13th Gen, 16GB DDR5 RAM, 1TB NVMe SSD, 16-inch 165Hz Display, GeForce RTX 4070 8GB Graphics. Immaculate condition.",
       "category": "Gadgets & Electronics",
       "image": "laptop.jpg",
-      "reservePrice": 18000,
       "startingBid": 5000,
       "currentBid": 11500,
       "highBidder": "buyer_1",
@@ -179,68 +167,26 @@
           "userId": "buyer_1",
           "userName": "John Doe (Buyer)",
           "amount": 6000,
-          "timestamp": "2026-06-07T21:51:48.475Z",
+          "timestamp": "2026-08-02T09:27:06.550Z",
           "isAutoBid": false
         },
         {
           "userId": "buyer_2",
           "userName": "Jane Smith (Buyer)",
           "amount": 8000,
-          "timestamp": "2026-06-07T22:21:48.475Z",
+          "timestamp": "2026-08-02T09:57:06.550Z",
           "isAutoBid": false
         },
         {
           "userId": "buyer_1",
           "userName": "John Doe (Buyer)",
           "amount": 11500,
-          "timestamp": "2026-06-07T22:41:48.475Z",
+          "timestamp": "2026-08-02T10:17:06.550Z",
           "isAutoBid": false
         }
       ],
-      "startTime": "2026-06-07T20:51:48.475Z",
-      "endTime": "2026-06-07T22:51:47.475Z",
-      "sellerId": "seller_1",
-      "status": "closed",
-      "autoBids": []
-    },
-    {
-      "id": "lot-105",
-      "title": "High-Fidelity Wireless Headphones",
-      "description": "Premium active noise-cancelling headphones. Brand new.",
-      "category": "Gadgets & Electronics",
-      "image": "generic-item.jpg",
-      "reservePrice": 900,
-      "startingBid": 400,
-      "currentBid": 0,
-      "highBidder": null,
-      "bids": [],
-      "startTime": "2026-06-07T23:16:48.612Z",
-      "endTime": "2026-06-07T23:17:48.612Z",
-      "sellerId": "seller_1",
-      "status": "closed",
-      "autoBids": []
-    },
-    {
-      "id": "lot-106",
-      "title": "High-Fidelity Wireless Headphones v2",
-      "description": "Premium active noise-cancelling headphones. Brand new.",
-      "category": "Gadgets & Electronics",
-      "image": "generic-item.jpg",
-      "reservePrice": 900,
-      "startingBid": 400,
-      "currentBid": 400,
-      "highBidder": "buyer_1",
-      "bids": [
-        {
-          "userId": "buyer_1",
-          "userName": "John Doe (Buyer)",
-          "amount": 400,
-          "timestamp": "2026-06-07T23:21:36.988Z",
-          "isAutoBid": false
-        }
-      ],
-      "startTime": "2026-06-07T23:20:59.182Z",
-      "endTime": "2026-06-07T23:23:36.988Z",
+      "startTime": "2026-08-02T08:27:06.550Z",
+      "endTime": "2026-08-02T10:27:05.550Z",
       "sellerId": "seller_1",
       "status": "closed",
       "autoBids": []
@@ -258,64 +204,8 @@
       "commission": 1150,
       "vat": 172.5,
       "totalAmount": 12822.5,
-      "status": "paid",
-      "createdAt": "2026-06-07T22:51:47.475Z"
-    },
-    {
-      "id": "INV-1002",
-      "auctionId": "lot-103",
-      "auctionTitle": "Smart Home Security Kit (8 Cameras)",
-      "buyerId": "buyer_1",
-      "buyerName": "John Doe (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 1200,
-      "commission": 120,
-      "vat": 18,
-      "totalAmount": 1338,
-      "status": "paid",
-      "createdAt": "2026-06-07T22:59:37.461Z"
-    },
-    {
-      "id": "INV-1003",
-      "auctionId": "lot-101",
-      "auctionTitle": "Industrial Power Generator 5.5KVA",
-      "buyerId": "buyer_2",
-      "buyerName": "Jane Smith (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 2800,
-      "commission": 280,
-      "vat": 42,
-      "totalAmount": 3122,
-      "status": "paid",
-      "createdAt": "2026-06-07T23:06:49.367Z"
-    },
-    {
-      "id": "INV-1004",
-      "auctionId": "lot-106",
-      "auctionTitle": "High-Fidelity Wireless Headphones v2",
-      "buyerId": "buyer_1",
-      "buyerName": "John Doe (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 400,
-      "commission": 40,
-      "vat": 6,
-      "totalAmount": 446,
-      "status": "paid",
-      "createdAt": "2026-06-07T23:23:38.233Z"
-    },
-    {
-      "id": "INV-1005",
-      "auctionId": "lot-102",
-      "auctionTitle": "Professional Tool Chest (150 Pieces)",
-      "buyerId": "buyer_1",
-      "buyerName": "John Doe (Buyer)",
-      "sellerId": "seller_1",
-      "finalBidPrice": 1800,
-      "commission": 180,
-      "vat": 27,
-      "totalAmount": 2007,
-      "status": "paid",
-      "createdAt": "2026-06-07T23:51:48.733Z"
+      "status": "unpaid",
+      "createdAt": "2026-08-02T10:27:05.550Z"
     }
   ],
   "watchlists": {

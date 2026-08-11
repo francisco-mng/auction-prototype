@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { readDb, writeDb, updateAuctionStatuses } from '@/lib/db';
+import { readDb, writeDb, updateAuctionStatuses, getWeeklyAuctionWindow } from '@/lib/db';
 
 export async function GET() {
   try {
@@ -18,10 +18,10 @@ export async function GET() {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { title, description, category, reservePrice, startingBid, durationMinutes } = body;
+    const { title, description, category, startingBid, durationMinutes } = body;
 
-    if (!title || !description || !category || !reservePrice || !startingBid || !durationMinutes) {
-      return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
+    if (!title || !description || !category || !startingBid || !durationMinutes) {
+      return NextResponse.json({ error: 'All fields (Title, Description, Category, Starting Bid, Duration) are required.' }, { status: 400 });
     }
 
     const db = readDb();
@@ -34,21 +34,30 @@ export async function POST(request) {
 
     const newLotId = `lot-${100 + db.listings.length + 1}`;
     const now = new Date();
-    const endTime = new Date(now.getTime() + parseFloat(durationMinutes) * 60000);
+    
+    let startTime = now.toISOString();
+    let endTimeStr;
+
+    if (durationMinutes === 'weekly') {
+      const weekly = getWeeklyAuctionWindow(now);
+      startTime = weekly.startTime;
+      endTimeStr = weekly.endTime;
+    } else {
+      endTimeStr = new Date(now.getTime() + parseFloat(durationMinutes) * 60000).toISOString();
+    }
 
     const newListing = {
       id: newLotId,
       title,
       description,
       category,
-      image: 'generic-item.jpg', // Seed image or default
-      reservePrice: parseFloat(reservePrice),
+      image: 'generic-item.jpg',
       startingBid: parseFloat(startingBid),
       currentBid: 0,
       highBidder: null,
       bids: [],
-      startTime: now.toISOString(),
-      endTime: endTime.toISOString(),
+      startTime,
+      endTime: endTimeStr,
       sellerId: currentUser,
       status: 'active',
       autoBids: []

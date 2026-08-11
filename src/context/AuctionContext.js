@@ -1,85 +1,172 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useCallback } from 'react';
+import { HubConnectionBuilder } from '@microsoft/signalr';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-const AuctionContext = createContext(null);
+export const AuctionContext = createContext(null);
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export function AuctionProvider({ children }) {
-  const [listings, setListings] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [allUsers, setAllUsers] = useState([]);
-  const [watchlist, setWatchlist] = useState([]);
-  const [invoices, setInvoices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const queryClient = useQueryClient();
 
-  // Fetch all auction data
-  const fetchData = useCallback(async (showLoading = false) => {
-    if (showLoading) setLoading(true);
-    try {
-      // Fetch auctions
-      const res = await fetch('/api/auctions');
+  // Query to fetch all auctions, users, watchlists
+  const { 
+    data: auctionsData, 
+    isLoading: auctionsLoading, 
+    error: auctionsError,
+    refetch: refetchAuctions
+  } = useQuery({
+    queryKey: ['auctions'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/auctions`);
       if (!res.ok) throw new Error('Failed to fetch auctions');
-      const data = await res.json();
-      
-      setListings(data.listings || []);
-      setAllUsers(data.users || []);
-      
-      const user = data.users?.find(u => u.id === data.currentUser);
-      setCurrentUser(user || null);
-      
-      setWatchlist(data.watchlists?.[data.currentUser] || []);
-
-      // Fetch invoices
-      const invRes = await fetch('/api/invoices');
-      if (invRes.ok) {
-        const invData = await invRes.json();
-        setInvoices(invData.invoices || []);
-      }
-      
-      setError(null);
-    } catch (err) {
-      console.error('Auction data fetch error:', err);
-      setError(err.message);
-    } finally {
-      if (showLoading) setLoading(false);
+      return res.json();
     }
-  }, []);
+  });
 
-  // Poll database for updates every 1.5 seconds (simulates live WebSocket)
+  // Query to fetch invoices
+  const { 
+    data: invoicesData,
+    isLoading: invoicesLoading,
+    refetch: refetchInvoices
+  } = useQuery({
+    queryKey: ['invoices'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/invoices`);
+      if (!res.ok) throw new Error('Failed to fetch invoices');
+      return res.json();
+    }
+  });
+
+  // Extract variables to match legacy state shapes
+  const listings = auctionsData?.listings || [];
+  const allUsers = auctionsData?.users || [];
+  const currentUser = auctionsData?.users?.find(u => u.id === auctionsData?.currentUser) || null;
+  const watchlist = auctionsData?.watchlists?.[auctionsData?.currentUser] || [];
+  const invoices = invoicesData?.invoices || [];
+  const activeConfig = auctionsData?.activeConfig || null;
+  const loading = auctionsLoading || invoicesLoading;
+  const error = auctionsError ? auctionsError.message : null;
+
+  // SignalR WebSocket Sync
   useEffect(() => {
-    fetchData(true);
+    const connection = new HubConnectionBuilder()
+      .withUrl(`${API_BASE}/hubs/auctions`)
+      .withAutomaticReconnect()
+      .build();
 
-    const interval = setInterval(() => {
-      fetchData(false);
-    }, 1500);
+    // Listen for live bids
+    connection.on('ReceiveBid', (data) => {
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['auctions', data.auctionId] });
 
-    return () => clearInterval(interval);
-  }, [fetchData]);
+      queryClient.setQueryData(['auctions'], (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          listings: old.listings.map(lot => {
+            if (lot.id === data.auctionId) {
+              return {
+                ...lot,
+                highBidder: data.highBidder,
+                currentBid: data.currentBid,
+                bids: data.bids,
+                endTime: data.endTime,
+                version: data.version
+              };
+            }
+            return lot;
+          })
+        };
+      });
 
-  // Submit a manual bid
+      if (data.sniperTriggered) {
+        console.warn(`Sniper protection triggered for lot ${data.auctionId}. End time extended!`);
+      }
+    });
+
+    // Listen for auction close events (generates invoice & payout)
+    connection.on('AuctionClosed', (data) => {
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['auctions', data.auctionId] });
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+  
+      queryClient.setQueryData(['auctions'], (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          listings: old.listings.map(lot => {
+            if (lot.id === data.auctionId) {
+              return {
+                ...lot,
+                status: data.status
+              };
+            }
+            return lot;
+          })
+        };
+      });
+  
+      if (data.invoice || data.sellerPayout) {
+        queryClient.setQueryData(['invoices'], (old) => {
+          const oldInvoices = old?.invoices || [];
+          let updated = [...oldInvoices];
+          if (data.invoice && !updated.some(inv => inv.id === data.invoice.id)) {
+            updated.push(data.invoice);
+          }
+          if (data.sellerPayout && !updated.some(inv => inv.id === data.sellerPayout.id)) {
+            updated.push(data.sellerPayout);
+          }
+          return {
+            ...old,
+            invoices: updated
+          };
+        });
+      }
+    });
+
+    // Listen for live invoice paid updates
+    connection.on('InvoicePaid', (data) => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+    });
+
+    connection.start()
+      .then(() => console.log('Successfully connected to ASP.NET Core SignalR hub.'))
+      .catch(err => console.error('SignalR connection failed: ', err));
+
+    return () => {
+      connection.stop();
+    };
+  }, [queryClient]);
+
+  // Submit manual bid
   const placeBid = async (auctionId, amount) => {
     try {
-      const res = await fetch(`/api/auctions/${auctionId}/bid`, {
+      const lot = listings.find(l => l.id === auctionId);
+      const expectedVersion = lot ? lot.version : null;
+
+      const res = await fetch(`${API_BASE}/api/auctions/${auctionId}/bid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify({ amount, expectedVersion }),
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to place bid');
       
-      // Update immediately
-      await fetchData(false);
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['auctions', auctionId] });
       return data;
     } catch (err) {
       throw err;
     }
   };
 
-  // Submit an auto-bid
+  // Submit auto-bid
   const placeAutoBid = async (auctionId, maxAmount) => {
     try {
-      const res = await fetch(`/api/auctions/${auctionId}/bid`, {
+      const res = await fetch(`${API_BASE}/api/auctions/${auctionId}/bid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount: maxAmount, isAutoBid: true }),
@@ -87,8 +174,8 @@ export function AuctionProvider({ children }) {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to setup auto-bid');
       
-      // Update immediately
-      await fetchData(false);
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['auctions', auctionId] });
       return data;
     } catch (err) {
       throw err;
@@ -98,13 +185,13 @@ export function AuctionProvider({ children }) {
   // Toggle watchlist
   const toggleWatchlist = async (auctionId) => {
     try {
-      const res = await fetch(`/api/auctions/${auctionId}/watch`, {
+      const res = await fetch(`${API_BASE}/api/auctions/${auctionId}/watch`, {
         method: 'POST',
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to update watchlist');
       
-      setWatchlist(data.watchlist || []);
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
       return data.watched;
     } catch (err) {
       throw err;
@@ -113,9 +200,8 @@ export function AuctionProvider({ children }) {
 
   // Switch User Profile
   const switchUser = async (userId) => {
-    setLoading(true);
     try {
-      const res = await fetch('/api/users', {
+      const res = await fetch(`${API_BASE}/api/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId }),
@@ -123,18 +209,17 @@ export function AuctionProvider({ children }) {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to switch user');
       
-      await fetchData(false);
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
     } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      console.error('Failed to switch user:', err.message);
     }
   };
 
   // Settle Invoice
   const payInvoice = async (invoiceId) => {
     try {
-      const res = await fetch('/api/invoices', {
+      const res = await fetch(`${API_BASE}/api/invoices`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ invoiceId }),
@@ -142,36 +227,41 @@ export function AuctionProvider({ children }) {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to pay invoice');
       
-      await fetchData(false);
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
       return data;
     } catch (err) {
       throw err;
     }
   };
 
-  // Reset database back to seed data
+  // Reset database
   const resetDb = async () => {
-    setLoading(true);
     try {
-      const res = await fetch('/api/reset', { method: 'POST' });
+      const res = await fetch(`${API_BASE}/api/reset`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || 'Failed to reset database');
       
-      await fetchData(false);
+      queryClient.invalidateQueries({ queryKey: ['auctions'] });
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
     } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      console.error('Database reset failed:', err.message);
     }
   };
 
-  return (
-    <AuctionContext.Provider value={{
+  const refreshData = useCallback(async () => {
+    await refetchAuctions();
+    await refetchInvoices();
+  }, [refetchAuctions, refetchInvoices]);
+
+  return React.createElement(AuctionContext.Provider, {
+    value: {
       listings,
       currentUser,
       allUsers,
       watchlist,
       invoices,
+      activeConfig,
       loading,
       error,
       placeBid,
@@ -180,11 +270,9 @@ export function AuctionProvider({ children }) {
       switchUser,
       payInvoice,
       resetDb,
-      refreshData: fetchData
-    }}>
-      {children}
-    </AuctionContext.Provider>
-  );
+      refreshData
+    }
+  }, children);
 }
 
 export function useAuctions() {
