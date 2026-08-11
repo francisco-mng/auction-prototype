@@ -140,14 +140,14 @@ export function resetDatabase() {
       {
         id: "buyer_1",
         name: "John Doe (Buyer)",
-        email: "john@deals.co.za",
+        email: "john@auctionstrading.co.za",
         role: "buyer",
         idNumber: "9001015012083"
       },
       {
         id: "buyer_2",
         name: "Jane Smith (Buyer)",
-        email: "jane@deals.co.za",
+        email: "jane@auctionstrading.co.za",
         role: "buyer",
         idNumber: "9210155099081"
       },

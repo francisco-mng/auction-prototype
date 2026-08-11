@@ -1,8 +1,8 @@
-# System Design & Architecture: Deals4Africa Commercial Liquidation Auction Platform
+# System Design & Architecture: Auctions Trading SA Commercial Liquidation Auction Platform
 
 > **Status: Live MVP** — This document reflects the current implemented state of the system. The backend migration to ASP.NET Core Minimal APIs is complete. SQLite is the active database provider for the MVP. See Section 7 for the PostgreSQL/MySQL production migration roadmap.
 
-This document provides a detailed overview of the system architecture, data models, workflows, and core business logic for the **Deals4Africa Auction System** — a premium real-time commercial liquidation auction platform operating on an **Admin-Managed On-Site Physical Consignment Model**.
+This document provides a detailed overview of the system architecture, data models, workflows, and core business logic for the **Auctions Trading SA System** — a premium real-time commercial liquidation auction platform operating on an **Admin-Managed On-Site Physical Consignment Model**.
 
 ---
 

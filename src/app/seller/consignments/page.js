@@ -35,7 +35,7 @@ export default function SellerConsignmentsPage() {
           🏢 On-Site Physical Consignment Listing Process
         </h2>
         <p style={{ color: 'var(--text-primary)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '1.25rem' }}>
-          Deals4Africa operates an <strong>On-Site Physical Consignment Model</strong>. To maintain auction integrity and verified physical condition reports, all items for sale are entered into the system by our <strong>Platform Administrators</strong> upon physical warehouse drop-off.
+          Auctions Trading SA operates an <strong>On-Site Physical Consignment Model</strong>. To maintain auction integrity and verified physical condition reports, all items for sale are entered into the system by our <strong>Platform Administrators</strong> upon physical warehouse drop-off.
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>

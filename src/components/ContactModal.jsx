@@ -89,7 +89,7 @@ export default function ContactModal({ isOpen, onClose }) {
           📞 Contact & Warehouse Info
         </h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-          Deals4Africa Central Commercial Liquidation Facility
+          Auctions Trading SA Central Commercial Liquidation Facility
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -128,7 +128,7 @@ export default function ContactModal({ isOpen, onClose }) {
               <strong>Support Hotline:</strong> +27 (0)11 987 6543
             </p>
             <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              <strong>Support Email:</strong> <a href="mailto:support@deals4africa.co.za" style={{ color: 'var(--accent-gold)' }}>support@deals4africa.co.za</a>
+              <strong>Support Email:</strong> <a href="mailto:support@auctionstrading.co.za" style={{ color: 'var(--accent-gold)' }}>support@auctionstrading.co.za</a>
             </p>
           </div>
         </div>

@@ -31,7 +31,7 @@ public class FinancialAndInvoiceTests
     public void CalculateSellerPayout_ShouldDeductFifteenPercentCommissionAndVat()
     {
         decimal finalBidPrice = 10000m; // Hammer price
-        decimal sellerCommissionRate = 0.15m; // 15% Deals / Auctions Trading SA commission
+        decimal sellerCommissionRate = 0.15m; // 15% Auctions Trading SA commission
         decimal vatRate = 0.15m;
 
         decimal commission = Math.Round(finalBidPrice * sellerCommissionRate, 2); // R1500

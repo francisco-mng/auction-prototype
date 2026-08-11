@@ -65,7 +65,7 @@ export default function RegisterPage() {
             ➕ Register Unified Trader Account
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-            Create your Deals4Africa account with integrated Buyer & Seller capabilities.
+            Create your Auctions Trading SA account with integrated Buyer & Seller capabilities.
           </p>
         </div>
 

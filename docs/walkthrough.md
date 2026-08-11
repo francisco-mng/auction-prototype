@@ -1,4 +1,4 @@
-# Deals4Africa Auction System: Development Walkthrough
+# Auctions Trading SA System: Development Walkthrough
 
 We have built a **premium real-time commercial liquidation auction platform** on a fully decoupled full-stack architecture. The backend is a robust **ASP.NET Core Minimal API (.NET 10)** with **Entity Framework Core (SQLite)** and **SignalR WebSockets**. The frontend is a **Next.js 15 (App Router)** client with **TanStack React Query**, optimistic updates, and a polished dark/light design system.
 

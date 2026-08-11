@@ -3,7 +3,7 @@
     {
       "id": "buyer_1",
       "name": "John Doe",
-      "email": "john@deals.co.za",
+      "email": "john@auctionstrading.co.za",
       "role": "trader",
       "idNumber": "9001015012083",
       "isBuyer": true,
@@ -13,7 +13,7 @@
     {
       "id": "buyer_2",
       "name": "Jane Smith",
-      "email": "jane@deals.co.za",
+      "email": "jane@auctionstrading.co.za",
       "role": "trader",
       "idNumber": "9210155099081",
       "isBuyer": true,

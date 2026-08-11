@@ -1,6 +1,6 @@
 # Unit Testing Overview & Functional Test Catalog
 
-This document details the automated unit and integration test suite for the **Deals4Africa Auction System Prototype**. It outlines test categories, domain rationale, test case details, and test coverage gaps.
+This document details the automated unit and integration test suite for the **Auctions Trading SA Prototype**. It outlines test categories, domain rationale, test case details, and test coverage gaps.
 
 ---
 

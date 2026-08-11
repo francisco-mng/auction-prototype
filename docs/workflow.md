@@ -1,7 +1,7 @@
 # Agentic Development Workflow Guide
 ## How to Build Effectively with LLM Agents
 
-This guide captures the working methodology for building the Deals4Africa Auction Platform using AI coding agents. It reflects lessons learned during active development and should be updated as the process evolves.
+This guide captures the working methodology for building the Auctions Trading SA Platform using AI coding agents. It reflects lessons learned during active development and should be updated as the process evolves.
 
 ---
 

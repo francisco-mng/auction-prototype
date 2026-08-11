@@ -63,12 +63,12 @@ builder.Services.AddDbContext<AuctionDbContext>(options =>
 ### C. Production Migration Steps
 1. **PostgreSQL Migration**:
    - Install NuGet package: `Npgsql.EntityFrameworkCore.PostgreSQL`.
-   - Update `appsettings.json`: `"DatabaseProvider": "PostgreSQL"`, `"ConnectionStrings": { "PostgresConnection": "Host=localhost;Database=deals4africa;Username=postgres;Password=secret" }`.
+   - Update `appsettings.json`: `"DatabaseProvider": "PostgreSQL"`, `"ConnectionStrings": { "PostgresConnection": "Host=localhost;Database=auctionstrading_db;Username=postgres;Password=secret" }`.
    - Generate initial Postgres migration: `dotnet ef migrations add InitialPostgreSQL --context AuctionDbContext`.
    - Apply migration: `dotnet ef database update --context AuctionDbContext`.
 
 2. **MySQL / MariaDB Migration**:
    - Install NuGet package: `Pomelo.EntityFrameworkCore.MySql`.
-   - Update `appsettings.json`: `"DatabaseProvider": "MySQL"`, `"ConnectionStrings": { "MySqlConnection": "Server=localhost;Database=deals4africa;Uid=root;Pwd=secret;" }`.
+   - Update `appsettings.json`: `"DatabaseProvider": "MySQL"`, `"ConnectionStrings": { "MySqlConnection": "Server=localhost;Database=auctionstrading_db;Uid=root;Pwd=secret;" }`.
    - Generate initial MySQL migration: `dotnet ef migrations add InitialMySQL --context AuctionDbContext`.
    - Apply migration: `dotnet ef database update --context AuctionDbContext`.

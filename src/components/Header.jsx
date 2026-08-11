@@ -55,7 +55,7 @@ export default function Header() {
       <div className="container flex-row-center" style={{ position: 'relative' }}>
         {/* Brand Logo */}
         <Link href="/" className="site-logo">
-          🔨 DEALS<span>4</span>AFRICA
+          🔨 AUCTIONS<span>TRADING</span>SA
         </Link>
 
         {/* Center Main Navigation matching mockup design */}
